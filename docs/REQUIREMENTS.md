@@ -85,6 +85,7 @@ Acceptance criteria:
 - If archive write fails, no tabs are closed.
 - If closing fails for some tabs, the archive record still marks what happened.
 - If the extension cannot re-check tab safety before closing, no tabs are closed.
+- The popup exposes "Archive and close" as the only manual cleanup action; it does not offer a save-only archive action.
 
 ### Restore
 

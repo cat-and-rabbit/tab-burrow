@@ -84,6 +84,25 @@ Done when:
 - Archive data exists before closing.
 - Partial failures are visible.
 
+## Plan update: Remove save-only manual archive action
+
+Date: 2026-06-07
+
+Goal: Keep the manual cleanup flow focused on the destructive action preview by
+offering only "Archive and close" from the popup.
+
+Tasks:
+
+- Remove the popup's save-only archive button and status path.
+- Keep archive-before-close storage writes inside the Archive and close flow.
+- Stop exporting a manual save-only archive action from the Chrome cleanup module.
+- Update requirements, test plan, README, and tests.
+
+Done when:
+
+- The popup exposes only "Archive and close" for manual cleanup.
+- Automated tests still verify archive-before-close ordering and save-failure safety.
+
 ## Phase 5: Archive page and restore
 
 Goal: Make cleanup reversible.

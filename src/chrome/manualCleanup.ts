@@ -5,7 +5,7 @@ import { closeArchivedTabs, type TabsRemoveApi } from './tabClosing';
 import type { ArchiveGroup, CloseResult, Settings, StaleCandidate } from '../types';
 import type { NormalizedChromeTabsResult } from './tabsApi';
 
-export interface ArchiveTabsInput {
+interface SaveCleanupArchiveInput {
   candidates: readonly StaleCandidate[];
   settings: Settings;
   source?: ArchiveGroup['source'];
@@ -13,7 +13,7 @@ export interface ArchiveTabsInput {
   storageArea?: ExtensionStorageArea;
 }
 
-export interface ManualArchiveAndCloseInput extends ArchiveTabsInput {
+export interface ManualArchiveAndCloseInput extends SaveCleanupArchiveInput {
   tabsApi?: TabsRemoveApi;
   getTabs?: () => Promise<NormalizedChromeTabsResult>;
 }
@@ -25,8 +25,8 @@ export interface ManualArchiveAndCloseResult {
   closeResultSaveError?: string;
 }
 
-export async function archiveTabs(
-  input: ArchiveTabsInput
+async function saveCleanupArchiveGroup(
+  input: SaveCleanupArchiveInput
 ): Promise<ArchiveGroup> {
   const archiveGroup = createArchiveGroupFromCandidates({
     candidates: input.candidates,
@@ -43,7 +43,7 @@ export async function archiveTabs(
 export async function runManualArchiveAndClose(
   input: ManualArchiveAndCloseInput
 ): Promise<ManualArchiveAndCloseResult> {
-  const archiveGroup = await archiveTabs(input);
+  const archiveGroup = await saveCleanupArchiveGroup(input);
   const closeResult = await closeArchivedTabs(archiveGroup, {
     tabsApi: input.tabsApi,
     settings: input.settings,

@@ -41,7 +41,6 @@ Current implementation status:
 
 - The popup can scan open Chrome tabs and show stale candidates with skip summaries.
 - The popup loads stored settings before running the preview.
-- The popup can save stale candidates into local archive storage without closing tabs.
 - The popup can run manual archive-and-close, saving the archive record before closing tabs.
 - The archive page lists saved archive groups and can restore one item or a whole group.
 - The options page can save `staleThresholdHours`, `excludedDomains`, and scheduled cleanup settings.

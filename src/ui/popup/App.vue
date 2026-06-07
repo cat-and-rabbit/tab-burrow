@@ -2,10 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { loadSettings } from '../../chrome/storageApi';
 import { getAllTabs } from '../../chrome/tabsApi';
-import {
-  archiveTabs,
-  runManualArchiveAndClose
-} from '../../chrome/manualCleanup';
+import { runManualArchiveAndClose } from '../../chrome/manualCleanup';
 import { openExtensionPage } from '../../chrome/extensionPages';
 import { findStaleTabCandidates } from '../../core/staleTabs';
 import {
@@ -16,7 +13,6 @@ import {
 import type { Settings, StaleCandidate } from '../../types';
 
 const isLoading = ref(true);
-const isSavingArchive = ref(false);
 const isArchivingAndClosing = ref(false);
 const normalizedTabCount = ref(0);
 const skippedTabCount = ref(0);
@@ -63,29 +59,6 @@ onMounted(async () => {
     isLoading.value = false;
   }
 });
-
-async function handleSaveArchive(): Promise<void> {
-  if (currentSettings.value === undefined || currentCandidates.value.length === 0) {
-    return;
-  }
-
-  archiveStatus.value = undefined;
-  archiveError.value = undefined;
-  isSavingArchive.value = true;
-
-  try {
-    const archiveGroup = await archiveTabs({
-      candidates: currentCandidates.value,
-      settings: currentSettings.value
-    });
-    archiveStatus.value = `Saved ${archiveGroup.items.length} tabs to archive.`;
-  } catch (error) {
-    archiveError.value =
-      error instanceof Error ? error.message : 'Unable to save archive.';
-  } finally {
-    isSavingArchive.value = false;
-  }
-}
 
 async function handleArchiveAndClose(): Promise<void> {
   if (currentSettings.value === undefined || currentCandidates.value.length === 0) {
@@ -193,19 +166,7 @@ async function handleOpenArchivePage(): Promise<void> {
         <button
           class="primary-button"
           type="button"
-          :disabled="
-            isSavingArchive || isArchivingAndClosing || candidateItems.length === 0
-          "
-          @click="handleSaveArchive"
-        >
-          {{ isSavingArchive ? 'Saving...' : 'Save to archive' }}
-        </button>
-        <button
-          class="secondary-button"
-          type="button"
-          :disabled="
-            isSavingArchive || isArchivingAndClosing || candidateItems.length === 0
-          "
+          :disabled="isArchivingAndClosing || candidateItems.length === 0"
           title="Archives tabs first, then closes only the archived tabs."
           @click="handleArchiveAndClose"
         >

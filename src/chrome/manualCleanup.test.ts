@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  archiveTabs,
-  runManualArchiveAndClose
-} from './manualCleanup';
+import { runManualArchiveAndClose } from './manualCleanup';
 import type { ExtensionStorageArea } from './storageApi';
 import type { TabsRemoveApi } from './tabClosing';
 import {
@@ -14,21 +11,6 @@ import {
 
 const ARCHIVED_AT = 1_700_000_000_000;
 const LAST_VIEWED_AT = ARCHIVED_AT - 73 * 60 * 60 * 1000;
-
-describe('archiveTabs', () => {
-  it('saves an archive group without closing tabs', async () => {
-    const storage = new FakeStorage();
-    const archiveGroup = await archiveTabs({
-      candidates: [candidate(1)],
-      settings: DEFAULT_SETTINGS,
-      archivedAt: ARCHIVED_AT,
-      storageArea: storage
-    });
-
-    expect(archiveGroup.items.map((item) => item.originalTabId)).toEqual([1]);
-    expect(storage.values[STORAGE_KEYS.archiveGroups]).toEqual([archiveGroup]);
-  });
-});
 
 describe('runManualArchiveAndClose', () => {
   it('saves the archive before closing tabs and stores the close result', async () => {

@@ -63,6 +63,7 @@ Cases:
 
 - If archive save succeeds, close is called with expected tab IDs.
 - If archive save fails, close is not called.
+- Manual popup cleanup exposes only Archive and close, with no save-only archive action.
 - Before closing, tabs are revalidated and protected tabs are not removed.
 - If safety revalidation fails, close is not called.
 - If close fails, archive record remains saved and result shows failure.
@@ -108,22 +109,23 @@ Use a separate Chrome profile for manual testing.
 5. Open a special URL such as `chrome://extensions`.
 6. Set threshold very low for testing.
 7. Open popup and confirm candidate/skipped lists.
-8. Run archive and close.
-9. Confirm archived tabs closed.
-10. Open archive page.
-11. Restore one tab.
-12. Confirm the archive list stays visible and the restored item shows restored state.
-13. Restore a group.
-14. Confirm the archive list stays visible and restore status is shown inline.
-15. Delete one archive item.
-16. Delete one archive group.
-17. Add excluded domain and confirm it is skipped.
-18. Disable discarded tab inclusion and confirm discarded tabs are skipped.
-19. Enable scheduled cleanup and confirm alarm setup.
-20. Disable scheduled cleanup and confirm alarm is cleared.
-21. Open Archive from the popup twice and confirm the existing Archive tab is activated instead of duplicating.
-22. Confirm the popup does not show an Options button.
-23. Right-click the extension action and choose Options, then confirm `options.html` opens.
+8. Confirm the popup shows only Archive and close for manual cleanup.
+9. Run archive and close.
+10. Confirm archived tabs closed.
+11. Open archive page.
+12. Restore one tab.
+13. Confirm the archive list stays visible and the restored item shows restored state.
+14. Restore a group.
+15. Confirm the archive list stays visible and restore status is shown inline.
+16. Delete one archive item.
+17. Delete one archive group.
+18. Add excluded domain and confirm it is skipped.
+19. Disable discarded tab inclusion and confirm discarded tabs are skipped.
+20. Enable scheduled cleanup and confirm alarm setup.
+21. Disable scheduled cleanup and confirm alarm is cleared.
+22. Open Archive from the popup twice and confirm the existing Archive tab is activated instead of duplicating.
+23. Confirm the popup does not show an Options button.
+24. Right-click the extension action and choose Options, then confirm `options.html` opens.
 
 ## Regression tests
 
