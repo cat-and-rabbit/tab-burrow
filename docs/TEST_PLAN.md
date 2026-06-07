@@ -84,9 +84,9 @@ Mock `chrome.tabs` and `chrome.windows`.
 Cases:
 
 - Opening the Archive page activates an existing `archive.html` tab when one exists.
-- Opening the Options page activates an existing `options.html` tab when one exists.
-- Opening either page creates a new tab only when no matching extension page tab exists.
+- Opening the Archive page creates a new tab only when no matching extension page tab exists.
 - Existing tabs in another window trigger a window focus attempt when a window ID is available.
+- The manifest keeps `options_page: "options.html"` so Chrome exposes the standard Options entry.
 
 ### Scheduled runner
 
@@ -122,7 +122,8 @@ Use a separate Chrome profile for manual testing.
 19. Enable scheduled cleanup and confirm alarm setup.
 20. Disable scheduled cleanup and confirm alarm is cleared.
 21. Open Archive from the popup twice and confirm the existing Archive tab is activated instead of duplicating.
-22. Open Options from the popup twice and confirm the existing Options tab is activated instead of duplicating.
+22. Confirm the popup does not show an Options button.
+23. Right-click the extension action and choose Options, then confirm `options.html` opens.
 
 ## Regression tests
 

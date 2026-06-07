@@ -59,7 +59,7 @@ Tasks:
 - Popup displays candidate tabs.
 - Popup displays skipped tab count and optional reasons.
 - Popup has clear CTA: "Archive and close".
-- Popup links to options and archive pages.
+- Popup links to the archive page.
 
 Done when:
 
@@ -116,6 +116,27 @@ Tasks:
 Done when:
 
 - Settings persist and affect popup preview.
+- Chrome exposes the Options page through the manifest-declared Options entry rather than a popup button.
+
+## Plan update: Options access through Chrome
+
+Date: 2026-06-07
+
+Goal: Match Chrome extension conventions by opening settings from the standard
+Options entry while keeping the popup focused on preview and archive actions.
+
+Tasks:
+
+- Keep `options_page: "options.html"` declared in the manifest.
+- Remove the Options button from the popup.
+- Keep popup duplicate-tab prevention for Archive only.
+- Update requirements, architecture, API notes, test plan, README, and tests.
+
+Done when:
+
+- The extension action right-click menu can open Options through Chrome's standard entry.
+- The popup no longer contains an Options button.
+- Automated checks preserve the manifest options-page declaration.
 
 ## Phase 7: Scheduled cleanup
 

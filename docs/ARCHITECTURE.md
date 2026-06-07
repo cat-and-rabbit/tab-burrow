@@ -47,8 +47,8 @@ Responsibilities:
 - Ask background or service layer for stale tab preview.
 - Display candidates and skipped/protected tabs.
 - Let the user run "Archive and close".
-- Link to archive page and options page.
-- Open archive and options pages through a Chrome API wrapper that reuses an existing extension page tab when one is already open.
+- Link to the archive page.
+- Open the archive page through a Chrome API wrapper that reuses an existing Archive tab when one is already open.
 
 ### Options page
 
@@ -59,6 +59,7 @@ Responsibilities:
 - Set schedule interval.
 - Edit excluded domains.
 - Configure safety options.
+- Be declared as the manifest `options_page` so Chrome exposes it from standard extension Options entry points, including the extension action right-click menu.
 
 ### Archive page
 
@@ -74,8 +75,11 @@ Responsibilities:
 ## Extension page navigation
 
 Popup controls for bundled extension pages should avoid creating duplicate
-tabs. When opening `archive.html` or `options.html`, the UI should call a
-Chrome API wrapper rather than using a plain `target="_blank"` link.
+tabs. When opening `archive.html`, the UI should call a Chrome API wrapper
+rather than using a plain `target="_blank"` link.
+
+The Options page is not opened from the popup. It is declared as
+`options_page` in the manifest so Chrome provides the standard Options entry.
 
 The wrapper should:
 

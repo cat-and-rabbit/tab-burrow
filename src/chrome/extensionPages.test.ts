@@ -30,22 +30,6 @@ describe('openExtensionPage', () => {
     expect(tabsApi.create).not.toHaveBeenCalled();
   });
 
-  it('activates an existing options tab instead of creating a duplicate', async () => {
-    const tabsApi = fakeTabsApi([{ id: 20, windowId: 3 }]);
-
-    await openExtensionPage('options', {
-      getUrl,
-      tabsApi,
-      windowsApi: fakeWindowsApi()
-    });
-
-    expect(tabsApi.query).toHaveBeenCalledWith({
-      url: 'chrome-extension://extension-id/options.html'
-    });
-    expect(tabsApi.update).toHaveBeenCalledWith(20, { active: true });
-    expect(tabsApi.create).not.toHaveBeenCalled();
-  });
-
   it('creates a new tab when the extension page is not already open', async () => {
     const tabsApi = fakeTabsApi([]);
 

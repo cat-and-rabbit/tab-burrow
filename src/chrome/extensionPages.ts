@@ -1,4 +1,4 @@
-export type ExtensionPageName = 'archive' | 'options';
+export type ExtensionPageName = 'archive';
 
 export interface ExtensionPageTab {
   id?: number;
@@ -29,8 +29,7 @@ export interface OpenExtensionPageResult {
 }
 
 const EXTENSION_PAGE_PATHS: Record<ExtensionPageName, string> = {
-  archive: 'archive.html',
-  options: 'options.html'
+  archive: 'archive.html'
 };
 
 export async function openExtensionPage(

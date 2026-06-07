@@ -31,7 +31,8 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - User can delete archived records.
 - User can enable scheduled cleanup with a visible interval.
 - Pinned, active, audible, special-scheme, and incognito tabs are excluded by default.
-- Opening the Options or Archive page from the popup should reuse an already-open extension page tab and activate it instead of creating duplicate tabs.
+- Opening the Archive page from the popup should reuse an already-open Archive tab and activate it instead of creating duplicate tabs.
+- The Options page should be declared in the manifest so Chrome exposes it from the extension Options entry, including the extension action right-click menu.
 
 ### Should have
 
@@ -109,16 +110,17 @@ Acceptance criteria:
 
 ### Extension page navigation
 
-As a user, I want the popup's Options and Archive controls to take me to the
-existing extension page when it is already open, so that repeated clicks do not
-clutter the tab strip.
+As a user, I want the popup's Archive control to take me to the existing Archive
+page when it is already open, and I want settings to open from Chrome's standard
+extension Options entry.
 
 Acceptance criteria:
 
 - If the Archive page is already open, the popup activates that tab instead of creating a new one.
-- If the Options page is already open, the popup activates that tab instead of creating a new one.
 - If the existing tab is in another normal window, the extension should focus that window when Chrome allows it.
-- If the page is not already open, the extension opens one new tab for that page.
+- If the Archive page is not already open, the extension opens one new Archive tab.
+- The popup does not show an Options control.
+- The manifest declares `options_page: "options.html"` so Chrome exposes the Options page from extension management surfaces and the extension action right-click menu.
 
 ### Scheduled cleanup
 

@@ -6,7 +6,7 @@ import {
   archiveTabs,
   runManualArchiveAndClose
 } from '../../chrome/manualCleanup';
-import { openExtensionPage, type ExtensionPageName } from '../../chrome/extensionPages';
+import { openExtensionPage } from '../../chrome/extensionPages';
 import { findStaleTabCandidates } from '../../core/staleTabs';
 import {
   summarizeScanResult,
@@ -119,11 +119,11 @@ async function handleArchiveAndClose(): Promise<void> {
   }
 }
 
-async function handleOpenExtensionPage(pageName: ExtensionPageName): Promise<void> {
+async function handleOpenArchivePage(): Promise<void> {
   navigationError.value = undefined;
 
   try {
-    await openExtensionPage(pageName);
+    await openExtensionPage('archive');
   } catch (error) {
     navigationError.value =
       error instanceof Error
@@ -223,16 +223,9 @@ async function handleOpenExtensionPage(pageName: ExtensionPageName): Promise<voi
         <button
           class="link-button"
           type="button"
-          @click="handleOpenExtensionPage('archive')"
+          @click="handleOpenArchivePage"
         >
           Archive
-        </button>
-        <button
-          class="link-button"
-          type="button"
-          @click="handleOpenExtensionPage('options')"
-        >
-          Options
         </button>
       </nav>
       <p v-if="navigationError" class="error" role="alert">

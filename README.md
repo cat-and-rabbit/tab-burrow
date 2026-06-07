@@ -46,7 +46,8 @@ Current implementation status:
 - The archive page lists saved archive groups and can restore one item or a whole group.
 - The options page can save `staleThresholdHours`, `excludedDomains`, and scheduled cleanup settings.
 - Scheduled cleanup is opt-in and uses the same archive-before-close flow as manual cleanup.
-- Popup navigation reuses existing Archive and Options tabs instead of opening duplicates.
+- Popup navigation reuses an existing Archive tab instead of opening duplicates.
+- The Options page is declared in the manifest and is opened through Chrome's extension Options entry, including the extension action right-click menu.
 
 ## Development
 

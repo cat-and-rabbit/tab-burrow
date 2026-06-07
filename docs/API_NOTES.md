@@ -23,7 +23,7 @@ Design implication:
 
 - Use `lastAccessed` as the primary stale-tab timestamp.
 - If `lastAccessed` is missing, skip the tab in the MVP or use a clearly documented fallback in a later task.
-- Use tab query/update/create for popup navigation to avoid duplicate Archive and Options page tabs.
+- Use tab query/update/create for popup Archive navigation to avoid duplicate Archive page tabs.
 
 ## Chrome runtime API
 
@@ -35,10 +35,12 @@ Important points:
 
 - `chrome.runtime.getURL(path)` resolves a bundled extension resource path to a fully-qualified `chrome-extension://...` URL.
 - `chrome.runtime.openOptionsPage()` can open or focus the declared options page, but its exact behavior depends on the manifest options configuration and Chrome support.
+- A manifest-declared `options_page` lets Chrome expose the extension's Options page through standard extension Options entry points, including the extension action right-click menu.
 
 Design implication:
 
-- Use `chrome.runtime.getURL()` with the tabs API for consistent duplicate-tab prevention across both Options and Archive pages.
+- Use `chrome.runtime.getURL()` with the tabs API for popup Archive duplicate-tab prevention.
+- Rely on `options_page` for Options access instead of adding a popup Options button.
 
 ## Chrome windows API
 
@@ -53,7 +55,7 @@ Important points:
 
 Design implication:
 
-- When reusing an existing Archive or Options tab in another window, activate the tab and then request window focus.
+- When reusing an existing Archive tab in another window, activate the tab and then request window focus.
 
 ## Chrome storage API
 

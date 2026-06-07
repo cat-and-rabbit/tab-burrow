@@ -157,24 +157,27 @@ Acceptance criteria:
 - Permissions are minimal.
 - Tests cover protected tabs.
 
-## Task 12: Reuse existing Options and Archive tabs
+## Task 12: Reuse existing Archive tabs and keep Options manifest-declared
 
 Prompt for Codex:
 
 ```text
-Update popup navigation so Options and Archive do not open duplicate extension
-page tabs. Add a Chrome API wrapper that resolves extension page URLs, queries
+Update popup navigation so Archive does not open duplicate extension page tabs.
+Add a Chrome API wrapper that resolves extension page URLs, queries
 for an existing matching tab, activates it and focuses its window when found,
 and creates a new tab only when no existing tab is open. Replace popup
-target="_blank" links with controls that call this wrapper.
+target="_blank" Archive links with controls that call this wrapper. Keep
+Options available through the manifest-declared Options page instead of a popup
+button.
 ```
 
 Acceptance criteria:
 
 - Popup Archive navigation activates an existing `archive.html` tab when present.
-- Popup Options navigation activates an existing `options.html` tab when present.
-- A new tab is created only when no matching extension page tab exists.
+- A new Archive tab is created only when no matching extension page tab exists.
 - Existing tabs in other windows request window focus.
+- Popup does not show an Options button.
+- Manifest declares `options_page: "options.html"` for Chrome's standard Options entry.
 - Unit tests cover existing-tab and new-tab behavior.
 
 ## Task 13: Keep Archive list visible after restore
