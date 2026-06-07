@@ -297,3 +297,65 @@ Acceptance criteria:
 - Pull requests run the same CI checks before merge.
 - The workflow supports manual dispatch.
 - CI runs `npm ci`, `npm run typecheck`, and `npm test`.
+
+## Task 19: Redesign archive storage for long-running use
+
+Prompt for Codex:
+
+```text
+Redesign archive storage so the extension no longer keeps every archive group
+in one unbounded chrome.storage.local array. Add unlimitedStorage to the
+manifest. Store each archive group under a per-group key such as
+archiveGroup:<groupId>, maintain a compact archiveGroupIndex for newest-first
+ordering and summary metadata, and migrate the legacy archiveGroups array
+idempotently. Update save, replace, delete, item delete, restore, and Archive
+page loading through the storage adapter. Add conservative retention or
+max-group pruning that runs before archive save and before tab closure when a
+configured limit is enabled. Preserve archive-before-close fail-closed behavior:
+if migration, pruning, quota handling, or archive write fails, do not close any
+tabs. Update docs and tests.
+```
+
+Acceptance criteria:
+
+- `public/manifest.json` includes `unlimitedStorage` and still has no broad `host_permissions`.
+- New archive groups are saved under per-group keys plus `archiveGroupIndex`, not by rewriting all historical groups.
+- Legacy `archiveGroups` array data is migrated or read compatibly without losing records.
+- Archive list loading preserves newest-first group ordering.
+- Replacing, deleting, restoring, and deleting individual items do not rewrite unrelated group records.
+- Retention or max-group pruning is configurable from Options, conservative, and runs before any tab closure.
+- Storage quota/write/migration/pruning failures prevent tab removal.
+- Unit tests cover split-key storage, migration, pruning, quota/write failure, and archive-before-close ordering.
+- `npm run typecheck` and `npm test` pass.
+
+## Task 20: Make Archive page loading lazy
+
+Prompt for Codex:
+
+```text
+Update Archive page loading so the initial list renders from compact
+archiveGroupIndex entries and does not call loadArchiveGroups or read every
+archiveGroup:<groupId> body. Add a storage API such as
+loadArchiveGroupSummaries() that reads only archiveGroupIndex and returns
+newest-first ArchiveGroupIndexEntry values. Update the Archive UI to show
+collapsed group summaries first, load a full group body only when that group is
+expanded or an action needs item-level data, and refresh summaries cheaply after
+restore/delete actions. Keep restore/delete behavior safe and unchanged. Add
+tests that prove initial Archive page load is O(1) with respect to group body
+reads and that expanding one group reads only that group.
+```
+
+Acceptance criteria:
+
+- Initial Archive page load reads `archiveGroupIndex` once and does not read
+  every `archiveGroup:<groupId>` key.
+- The Archive page can render group title, source, created time, and item count
+  from summaries.
+- Expanding one group reads only that group's body and shows its items.
+- Restore one item, restore a group, delete one item, and delete one group still
+  work from the lazy-loaded UI.
+- Summary and expanded-group state refresh correctly after restore/delete.
+- `loadArchiveGroups()` is not used by the Archive page initial render path.
+- Unit tests cover summary loading, expansion, restore/delete refresh, and no
+  sequential `1 + N` reads on initial load.
+- `npm run typecheck` and `npm test` pass.

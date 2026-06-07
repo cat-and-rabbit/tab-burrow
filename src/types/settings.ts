@@ -16,6 +16,8 @@ export interface Settings {
   archiveBeforeClose: true;
   includeDiscardedTabs: boolean;
   deleteRestoredArchiveRecords: boolean;
+  archiveRetentionDays?: number;
+  maxArchiveGroups?: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {

@@ -1,4 +1,10 @@
-export type { ArchiveGroup, ArchiveItem, CloseResult } from './archive';
+export type {
+  ArchiveGroup,
+  ArchiveGroupIndex,
+  ArchiveGroupIndexEntry,
+  ArchiveItem,
+  CloseResult
+} from './archive';
 export type {
   CandidateScanResult,
   SkipReason,

@@ -54,8 +54,28 @@ Cases:
 - Rejects invalid schedule interval hours, including 0, negatives, and decimals.
 - Converts schedule interval hours to alarm minutes.
 - Merges `deleteRestoredArchiveRecords` and defaults it to false.
+- Merges archive retention or max-group limits when those settings are added.
+- Clears archive retention or max-group limits when Options saves blank values.
 
 ## Integration-style tests with mocks
+
+### Archive storage
+
+Mock `chrome.storage.local`.
+
+Cases:
+
+- Saves a new archive group by writing a per-group key and compact index instead of rewriting every archive group.
+- Loads archive group summaries with one index read and no per-group body reads.
+- Loads archive groups from the split-key layout in newest-first order.
+- Loads one archive group body by ID only when requested.
+- Migrates the legacy single-key `archiveGroups` array into per-group keys and an index idempotently.
+- Replaces a group by updating only that group key plus index metadata.
+- Deletes a group by removing that group key and updating the index.
+- Deletes an item inside one group without reading or rewriting unrelated group records.
+- Runs configured retention/pruning before archive save and before any tab close.
+- If migration, pruning, or archive save fails, no tab removal is attempted.
+- Handles `chrome.storage.local` quota or write errors as archive-save failures.
 
 ### Extension action cleanup
 
@@ -95,6 +115,20 @@ Cases:
 - Deletes only successful records when a group restore partly fails.
 - Removes a group when every item in it is restored and deleted.
 - Keeps failed restore records stored.
+
+### Archive page lazy loading
+
+Mock `chrome.storage.local` and restore/delete adapters.
+
+Cases:
+
+- Initial Archive page load renders group summaries from `archiveGroupIndex`
+  without reading each `archiveGroup:<id>` key.
+- Expanding one group reads only that group's body.
+- Restore one item, restore a group, and delete one item load the target group
+  body before acting.
+- Refresh after restore updates the summary list and only reloads expanded group
+  bodies that remain visible.
 
 ### Extension page navigation
 
@@ -147,6 +181,11 @@ Use a separate Chrome profile for manual testing.
 25. Left-click the extension action twice and confirm the existing Archive tab is activated instead of duplicating.
 26. Confirm left-click does not open a popup UI.
 27. Right-click the extension action and choose Options, then confirm `options.html` opens.
+28. Confirm the manifest includes `unlimitedStorage` after the archive storage scaling update is implemented.
+29. In Options, set Archive retention and Maximum archive groups, then confirm the values save.
+30. Clear those Options fields and confirm the archive limits are removed.
+31. Create enough archive groups to verify that saving one more group does not rewrite every historical group.
+32. Enable any configured archive retention or max-group limit and confirm pruning happens before stale tabs are closed.
 
 ## Regression tests
 

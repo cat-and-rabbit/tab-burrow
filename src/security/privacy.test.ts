@@ -10,7 +10,12 @@ describe('security and privacy guardrails', () => {
       await readFile(new URL('public/manifest.json', PROJECT_ROOT), 'utf8')
     ) as Record<string, unknown>;
 
-    expect(manifest.permissions).toEqual(['tabs', 'storage', 'alarms']);
+    expect(manifest.permissions).toEqual([
+      'tabs',
+      'storage',
+      'alarms',
+      'unlimitedStorage'
+    ]);
     expect(manifest.options_page).toBe('options.html');
     expect(manifest.action).not.toHaveProperty('default_popup');
     expect(manifest).not.toHaveProperty('host_permissions');

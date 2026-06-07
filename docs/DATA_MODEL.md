@@ -19,6 +19,8 @@ export interface Settings {
   archiveBeforeClose: true;
   includeDiscardedTabs: boolean;
   deleteRestoredArchiveRecords: boolean;
+  archiveRetentionDays?: number;
+  maxArchiveGroups?: number;
 }
 ```
 
@@ -59,6 +61,9 @@ users as `24` hours.
 successful restores mark records with `restoredAt` and keep them visible. When
 true, successful restores remove those archive records instead. Failed restore
 records must remain stored either way.
+
+`archiveRetentionDays` and `maxArchiveGroups` are optional pruning limits. When
+they are unset, the extension should not automatically prune archive records.
 
 ## Normalized tab
 
@@ -159,13 +164,61 @@ close.
 
 ## Storage keys
 
+Archive storage must not rely on one unbounded `archiveGroups` array for
+long-running use. Use an index-plus-record layout so saving a new group can write
+the group record and update compact metadata without rewriting every historical
+group.
+
 ```ts
 export const STORAGE_KEYS = {
   settings: 'settings',
   archiveGroups: 'archiveGroups',
+  archiveGroupIndex: 'archiveGroupIndex',
   lastRunSummary: 'lastRunSummary',
 } as const;
 ```
+
+`archiveGroups` is the legacy single-key array layout. New storage code should
+read it only for migration and backward compatibility.
+
+Group records should be stored under generated keys:
+
+```ts
+type ArchiveGroupStorageKey = `archiveGroup:${string}`;
+```
+
+The compact index should store group IDs newest-first and enough summary
+metadata to render the Archive list without reading every group body when
+possible.
+
+```ts
+export interface ArchiveGroupIndexEntry {
+  id: string;
+  createdAt: number;
+  source: 'manual' | 'scheduled';
+  title: string;
+  itemCount: number;
+}
+
+export interface ArchiveGroupIndex {
+  schemaVersion: 1;
+  groupIds: string[];
+  entries: ArchiveGroupIndexEntry[];
+}
+```
+
+`ArchiveGroupIndexEntry` is the Archive page's initial list model. It should
+contain only compact group-level metadata. It must not duplicate tab item URLs or
+titles, because those belong in the per-group `ArchiveGroup` record and should be
+loaded lazily when a group is expanded or an action needs item-level data.
+
+Migration from the legacy `archiveGroups` array should be idempotent:
+
+- Read the legacy array once.
+- Write each valid group to `archiveGroup:<id>`.
+- Write `archiveGroupIndex`.
+- Keep archive-before-close behavior fail-closed while migrating.
+- Remove or ignore the legacy key only after the split-key layout is verified.
 
 ## Last run summary
 
@@ -194,7 +247,11 @@ For the MVP, use `chrome.storage.local`.
 Notes:
 
 - Keep archive data compact.
-- Consider retention cleanup later.
+- Request `unlimitedStorage` because the product is intended for long-running
+  local archive retention.
+- Add retention or pruning before archive data can grow without bound.
+- Prefer conservative defaults: no automatic deletion unless the behavior is
+  visible and documented, or use an explicit high-water mark with user control.
 - Consider export/import before deleting old archive data automatically.
 - Do not store page content.
 

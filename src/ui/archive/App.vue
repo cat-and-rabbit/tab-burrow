@@ -1,28 +1,32 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import {
-  deleteArchiveGroup,
-  deleteArchiveItem,
+  deleteArchiveGroupRecord,
+  deleteArchiveItemsFromGroup,
+  loadArchiveGroup,
+  loadArchiveGroupSummaries,
   loadSettings,
-  loadArchiveGroups
 } from '../../chrome/storageApi';
 import { restoreArchiveGroup, restoreArchiveItem } from '../../chrome/restore';
-import type { ArchiveGroup, Settings } from '../../types';
+import type { ArchiveGroup, ArchiveGroupIndexEntry, Settings } from '../../types';
 
 const isLoading = ref(true);
 const isRestoring = ref(false);
-const archiveGroups = ref<ArchiveGroup[]>([]);
+const archiveGroupSummaries = ref<ArchiveGroupIndexEntry[]>([]);
+const expandedGroupIds = ref<Set<string>>(new Set());
+const loadingGroupIds = ref<Set<string>>(new Set());
+const loadedArchiveGroups = ref<Record<string, ArchiveGroup>>({});
 const settings = ref<Settings | undefined>();
 const errorMessage = ref<string | undefined>();
 const statusMessage = ref<string | undefined>();
 
 onMounted(async () => {
   try {
-    const [loadedArchiveGroups, loadedSettings] = await Promise.all([
-      loadArchiveGroups(),
+    const [loadedArchiveGroupSummaries, loadedSettings] = await Promise.all([
+      loadArchiveGroupSummaries(),
       loadSettings()
     ]);
-    archiveGroups.value = loadedArchiveGroups;
+    archiveGroupSummaries.value = loadedArchiveGroupSummaries;
     settings.value = loadedSettings;
   } catch (error) {
     errorMessage.value =
@@ -39,6 +43,36 @@ function formatDateTime(timestamp: number): string {
   }).format(timestamp);
 }
 
+function isGroupExpanded(groupId: string): boolean {
+  return expandedGroupIds.value.has(groupId);
+}
+
+function isGroupLoading(groupId: string): boolean {
+  return loadingGroupIds.value.has(groupId);
+}
+
+function getLoadedArchiveGroup(groupId: string): ArchiveGroup | undefined {
+  return loadedArchiveGroups.value[groupId];
+}
+
+async function handleToggleGroup(groupId: string): Promise<void> {
+  statusMessage.value = undefined;
+  errorMessage.value = undefined;
+
+  if (expandedGroupIds.value.has(groupId)) {
+    expandedGroupIds.value = removeSetValue(expandedGroupIds.value, groupId);
+    return;
+  }
+
+  try {
+    await ensureArchiveGroupLoaded(groupId);
+    expandedGroupIds.value = addSetValue(expandedGroupIds.value, groupId);
+  } catch (error) {
+    errorMessage.value =
+      error instanceof Error ? error.message : 'Unable to load archived tabs.';
+  }
+}
+
 async function handleRestoreItem(groupId: string, itemId: string): Promise<void> {
   statusMessage.value = undefined;
   errorMessage.value = undefined;
@@ -50,7 +84,7 @@ async function handleRestoreItem(groupId: string, itemId: string): Promise<void>
     const result = await restoreArchiveItem(groupId, itemId, {
       deleteRestoredArchiveRecords: shouldDeleteRestoredRecords
     });
-    await refreshArchiveGroups();
+    await refreshArchiveData();
     statusMessage.value = buildRestoreStatus(
       result.restoredItemIds.length,
       result.failed.length,
@@ -75,7 +109,7 @@ async function handleRestoreGroup(groupId: string): Promise<void> {
     const result = await restoreArchiveGroup(groupId, {
       deleteRestoredArchiveRecords: shouldDeleteRestoredRecords
     });
-    await refreshArchiveGroups();
+    await refreshArchiveData();
     statusMessage.value = buildRestoreStatus(
       result.restoredItemIds.length,
       result.failed.length,
@@ -98,7 +132,12 @@ async function handleDeleteGroup(groupId: string): Promise<void> {
   errorMessage.value = undefined;
 
   try {
-    archiveGroups.value = await deleteArchiveGroup(groupId);
+    await deleteArchiveGroupRecord(groupId);
+    expandedGroupIds.value = removeSetValue(expandedGroupIds.value, groupId);
+    const remainingGroups = { ...loadedArchiveGroups.value };
+    delete remainingGroups[groupId];
+    loadedArchiveGroups.value = remainingGroups;
+    await refreshArchiveData();
     statusMessage.value = 'Deleted archived group.';
   } catch (error) {
     errorMessage.value =
@@ -117,7 +156,8 @@ async function handleDeleteItem(groupId: string, itemId: string): Promise<void> 
   errorMessage.value = undefined;
 
   try {
-    archiveGroups.value = await deleteArchiveItem(groupId, itemId);
+    await deleteArchiveItemsFromGroup(groupId, [itemId]);
+    await refreshArchiveData();
     statusMessage.value = 'Deleted archived tab.';
   } catch (error) {
     errorMessage.value =
@@ -125,8 +165,62 @@ async function handleDeleteItem(groupId: string, itemId: string): Promise<void> 
   }
 }
 
-async function refreshArchiveGroups(): Promise<void> {
-  archiveGroups.value = await loadArchiveGroups();
+async function refreshArchiveData(): Promise<void> {
+  const summaries = await loadArchiveGroupSummaries();
+  const summaryIdSet = new Set(summaries.map((summary) => summary.id));
+  const expandedGroupIdList = [...expandedGroupIds.value].filter((groupId) =>
+    summaryIdSet.has(groupId)
+  );
+  const refreshedGroups = await Promise.all(
+    expandedGroupIdList.map(async (groupId) => loadArchiveGroup(groupId))
+  );
+  const nextLoadedArchiveGroups: Record<string, ArchiveGroup> = {};
+
+  for (const archiveGroup of refreshedGroups) {
+    if (archiveGroup !== undefined) {
+      nextLoadedArchiveGroups[archiveGroup.id] = archiveGroup;
+    }
+  }
+
+  archiveGroupSummaries.value = summaries;
+  expandedGroupIds.value = new Set(Object.keys(nextLoadedArchiveGroups));
+  loadedArchiveGroups.value = nextLoadedArchiveGroups;
+}
+
+async function ensureArchiveGroupLoaded(groupId: string): Promise<ArchiveGroup> {
+  const cachedArchiveGroup = loadedArchiveGroups.value[groupId];
+
+  if (cachedArchiveGroup !== undefined) {
+    return cachedArchiveGroup;
+  }
+
+  loadingGroupIds.value = addSetValue(loadingGroupIds.value, groupId);
+  try {
+    const archiveGroup = await loadArchiveGroup(groupId);
+
+    if (archiveGroup === undefined) {
+      throw new Error(`Archive group ${groupId} was not found.`);
+    }
+
+    loadedArchiveGroups.value = {
+      ...loadedArchiveGroups.value,
+      [groupId]: archiveGroup
+    };
+
+    return archiveGroup;
+  } finally {
+    loadingGroupIds.value = removeSetValue(loadingGroupIds.value, groupId);
+  }
+}
+
+function addSetValue<T>(set: Set<T>, value: T): Set<T> {
+  return new Set([...set, value]);
+}
+
+function removeSetValue<T>(set: Set<T>, value: T): Set<T> {
+  const nextSet = new Set(set);
+  nextSet.delete(value);
+  return nextSet;
 }
 
 function buildRestoreStatus(
@@ -159,26 +253,44 @@ function buildRestoreStatus(
         {{ statusMessage }}
       </p>
       <p
-        v-if="!isLoading && !errorMessage && archiveGroups.length === 0"
+        v-if="!isLoading && !errorMessage && archiveGroupSummaries.length === 0"
         class="empty"
       >
         No archived tabs yet.
       </p>
       <ol
-        v-if="!isLoading && !errorMessage && archiveGroups.length > 0"
+        v-if="!isLoading && !errorMessage && archiveGroupSummaries.length > 0"
         class="archive-group-list"
       >
-        <li v-for="group in archiveGroups" :key="group.id" class="archive-group">
+        <li
+          v-for="group in archiveGroupSummaries"
+          :key="group.id"
+          class="archive-group"
+        >
           <div class="archive-group-header">
             <div>
               <h2>{{ group.title }}</h2>
               <p class="muted">
-                {{ formatDateTime(group.createdAt) }} · {{ group.thresholdHours }}h threshold
+                {{ formatDateTime(group.createdAt) }} · {{ group.source }}
               </p>
             </div>
-            <strong>{{ group.items.length }}</strong>
+            <strong>{{ group.itemCount }}</strong>
           </div>
           <div class="actions">
+            <button
+              class="secondary-button"
+              type="button"
+              :disabled="isGroupLoading(group.id)"
+              @click="handleToggleGroup(group.id)"
+            >
+              {{
+                isGroupExpanded(group.id)
+                  ? 'Hide tabs'
+                  : isGroupLoading(group.id)
+                    ? 'Loading...'
+                    : 'Show tabs'
+              }}
+            </button>
             <button
               class="primary-button"
               type="button"
@@ -196,8 +308,15 @@ function buildRestoreStatus(
               Delete group
             </button>
           </div>
-          <ol class="archive-item-list">
-            <li v-for="item in group.items" :key="item.id" class="archive-item">
+          <ol
+            v-if="isGroupExpanded(group.id) && getLoadedArchiveGroup(group.id)"
+            class="archive-item-list"
+          >
+            <li
+              v-for="item in getLoadedArchiveGroup(group.id)?.items"
+              :key="item.id"
+              class="archive-item"
+            >
               <div class="archive-item-main">
                 <span class="candidate-title">{{ item.title }}</span>
                 <a class="candidate-url" :href="item.url" target="_blank" rel="noreferrer">
@@ -225,10 +344,22 @@ function buildRestoreStatus(
               </button>
             </li>
           </ol>
-          <p v-if="group.closeResult" class="muted">
-            Closed {{ group.closeResult.closedTabIds.length }} of
-            {{ group.closeResult.attemptedTabIds.length }} attempted tabs;
-            {{ group.closeResult.failed.length }} failed.
+          <p
+            v-if="
+              isGroupExpanded(group.id) && getLoadedArchiveGroup(group.id)?.closeResult
+            "
+            class="muted"
+          >
+            Closed
+            {{ getLoadedArchiveGroup(group.id)?.closeResult?.closedTabIds.length }}
+            of
+            {{
+              getLoadedArchiveGroup(group.id)?.closeResult?.attemptedTabIds
+                .length
+            }}
+            attempted tabs;
+            {{ getLoadedArchiveGroup(group.id)?.closeResult?.failed.length }}
+            failed.
           </p>
         </li>
       </ol>

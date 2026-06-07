@@ -1,6 +1,7 @@
 export const STORAGE_KEYS = {
   settings: 'settings',
   archiveGroups: 'archiveGroups',
+  archiveGroupIndex: 'archiveGroupIndex',
   lastRunSummary: 'lastRunSummary'
 } as const;
 

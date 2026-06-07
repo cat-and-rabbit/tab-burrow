@@ -348,6 +348,77 @@ Done when:
   GitHub Actions.
 - The workflow can also be started manually from GitHub Actions.
 
+## Plan update: Scalable archive storage
+
+Date: 2026-06-08
+
+Goal: Replace the single-key archive array with a storage design that remains
+safe and responsive after months of local archive growth.
+
+Tasks:
+
+- Add `unlimitedStorage` to the manifest as part of the archive storage scaling
+  update.
+- Replace the legacy `archiveGroups` single-array writes with a split-key
+  layout: `archiveGroup:<groupId>` for each group and `archiveGroupIndex` for
+  ordering and summary metadata.
+- Make legacy `archiveGroups` migration idempotent and fail-closed, so a failed
+  migration never leads to tab closure.
+- Update archive save, replace, delete, item delete, restore, and Archive page
+  loading to use the storage adapter rather than assuming all groups are loaded
+  from one array.
+- Add retention or max-group pruning that runs before archive save and before
+  any tab close when a configured limit is enabled.
+- Expose the retention and max-group limits in the Options Archive behavior
+  section with blank values meaning no limit.
+- Treat storage quota/write failures as archive-save failures and preserve the
+  current archive-before-close guarantee.
+- Update requirements, data model, architecture, API notes, security/privacy
+  notes, test plan, and unit tests.
+
+Done when:
+
+- Saving a new archive group does not read and rewrite every existing archive
+  group.
+- Existing legacy archives still load after migration.
+- Retention/pruning behavior is covered by tests and does not close tabs when
+  archive storage fails.
+- The manifest includes `unlimitedStorage` and still has no broad host
+  permissions.
+- TypeScript typecheck and unit tests pass.
+
+## Plan update: Lazy archive page loading
+
+Date: 2026-06-08
+
+Goal: Keep Archive page initial load responsive by rendering the list from
+compact index entries instead of sequentially reading every archive group body.
+
+Tasks:
+
+- Add an archive summary loading API that reads `archiveGroupIndex` once and
+  returns newest-first `ArchiveGroupIndexEntry` values.
+- Update the Archive page to render collapsed group summaries from that API on
+  initial load.
+- Add per-group expansion state and load `archiveGroup:<groupId>` only when a
+  group is expanded or an action needs item-level data.
+- Update restore and delete refresh behavior so summaries reload cheaply and
+  only still-expanded groups reload their bodies.
+- Keep `loadArchiveGroups()` out of the Archive page initial render path; if it
+  remains for compatibility or export workflows, do not use it for normal list
+  loading.
+- Add unit tests for summary loading, lazy group loading, expansion, restore,
+  deletion, and no `1 + N` initial storage reads.
+
+Done when:
+
+- Opening the Archive page requires one archive index read regardless of group
+  count.
+- Expanding one group reads only that group's body.
+- Restore and delete flows still preserve archive-before-close and restore
+  safety behavior.
+- TypeScript typecheck and unit tests pass.
+
 ## Phase 8: Polish and release preparation
 
 Goal: Make the extension understandable and safe enough to use daily.

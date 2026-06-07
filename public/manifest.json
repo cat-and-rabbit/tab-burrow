@@ -3,7 +3,7 @@
   "name": "Tab Burrow",
   "description": "Archive stale tabs into local extension storage before closing them.",
   "version": "1.0.0",
-  "permissions": ["tabs", "storage", "alarms"],
+  "permissions": ["tabs", "storage", "alarms", "unlimitedStorage"],
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",

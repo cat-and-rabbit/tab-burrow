@@ -188,8 +188,12 @@ class FakeStorage implements ExtensionStorageArea {
     };
   }
 
-  async get(key: string): Promise<Record<string, unknown>> {
-    return { [key]: this.values[key] };
+  async get(key: string | string[]): Promise<Record<string, unknown>> {
+    const keys = Array.isArray(key) ? key : [key];
+
+    return Object.fromEntries(
+      keys.map((storageKey) => [storageKey, this.values[storageKey]])
+    );
   }
 
   async set(items: Record<string, unknown>): Promise<void> {
@@ -201,7 +205,17 @@ class FakeStorage implements ExtensionStorageArea {
 }
 
 function savedGroups(storage: FakeStorage): ArchiveGroup[] {
-  return storage.values[STORAGE_KEYS.archiveGroups] as ArchiveGroup[];
+  const index = storage.values[STORAGE_KEYS.archiveGroupIndex] as
+    | { groupIds: string[] }
+    | undefined;
+
+  if (index === undefined) {
+    return storage.values[STORAGE_KEYS.archiveGroups] as ArchiveGroup[];
+  }
+
+  return index.groupIds
+    .map((groupId) => storage.values[`archiveGroup:${groupId}`])
+    .filter((group): group is ArchiveGroup => group !== undefined);
 }
 
 function archiveGroup(groupId: string, itemIds: string[]): ArchiveGroup {

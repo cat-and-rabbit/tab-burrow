@@ -1,18 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import {
+  loadArchiveGroup,
   loadArchiveGroups,
+  loadArchiveGroupSummaries,
   loadLastRunSummary,
   loadSettings,
   deleteArchiveGroup,
+  deleteArchiveGroupRecord,
   deleteArchiveItem,
   deleteArchiveItems,
+  deleteArchiveItemsFromGroup,
+  pruneArchiveStorage,
   replaceArchiveGroup,
   saveArchiveGroup,
   saveLastRunSummary,
   saveSettings,
   type ExtensionStorageArea
 } from './storageApi';
-import { DEFAULT_SETTINGS, STORAGE_KEYS, type ArchiveGroup } from '../types';
+import {
+  DEFAULT_SETTINGS,
+  STORAGE_KEYS,
+  type ArchiveGroup,
+  type ArchiveGroupIndex
+} from '../types';
 
 describe('settings storage adapter', () => {
   it('loads defaults when storage has no settings', async () => {
@@ -53,6 +63,22 @@ describe('settings storage adapter', () => {
     });
     expect(storage.values[STORAGE_KEYS.settings]).toEqual(savedSettings);
   });
+
+  it('omits unset archive pruning limits when saving settings', async () => {
+    const storage = new FakeStorage();
+    const savedSettings = await saveSettings(
+      {
+        ...DEFAULT_SETTINGS,
+        archiveRetentionDays: undefined,
+        maxArchiveGroups: undefined
+      },
+      storage
+    );
+
+    expect(savedSettings).not.toHaveProperty('archiveRetentionDays');
+    expect(savedSettings).not.toHaveProperty('maxArchiveGroups');
+    expect(storage.values[STORAGE_KEYS.settings]).toEqual(savedSettings);
+  });
 });
 
 describe('archive storage adapter', () => {
@@ -62,20 +88,98 @@ describe('archive storage adapter', () => {
     await expect(loadArchiveGroups(storage)).resolves.toEqual([]);
   });
 
-  it('saves new archive groups before existing groups', async () => {
+  it('saves new archive groups with a per-group key and compact index', async () => {
     const existingGroup = archiveGroup('existing-group');
     const newGroup = archiveGroup('new-group');
     const storage = new FakeStorage({
-      [STORAGE_KEYS.archiveGroups]: [existingGroup]
+      [archiveGroupKey(existingGroup.id)]: existingGroup,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([existingGroup])
     });
 
-    await expect(saveArchiveGroup(newGroup, storage)).resolves.toEqual([
+    await expect(saveArchiveGroup(newGroup, storage)).resolves.toEqual(newGroup);
+    await expect(loadArchiveGroups(storage)).resolves.toEqual([
       newGroup,
       existingGroup
     ]);
-    expect(storage.values[STORAGE_KEYS.archiveGroups]).toEqual([
-      newGroup,
-      existingGroup
+    expect(storage.values[archiveGroupKey(newGroup.id)]).toEqual(newGroup);
+    expect(storage.values[STORAGE_KEYS.archiveGroupIndex]).toMatchObject({
+      groupIds: ['new-group', 'existing-group'],
+      entries: [
+        { id: 'new-group', itemCount: 1 },
+        { id: 'existing-group', itemCount: 1 }
+      ]
+    });
+    expect(storage.values[STORAGE_KEYS.archiveGroups]).toBeUndefined();
+  });
+
+  it('does not read existing group records when saving a new group', async () => {
+    const existingGroup = archiveGroup('existing-group');
+    const newGroup = archiveGroup('new-group');
+    const storage = new FakeStorage({
+      [archiveGroupKey(existingGroup.id)]: existingGroup,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([existingGroup])
+    });
+
+    await saveArchiveGroup(newGroup, storage);
+
+    expect(storage.getKeys).toEqual([STORAGE_KEYS.archiveGroupIndex]);
+    expect(storage.setCalls.at(-1)?.keys).toEqual([
+      archiveGroupKey(newGroup.id),
+      STORAGE_KEYS.archiveGroupIndex
+    ]);
+  });
+
+  it('loads archive group summaries without reading group bodies', async () => {
+    const newestGroup = archiveGroup('newest-group');
+    const olderGroup = archiveGroup('older-group');
+    const storage = new FakeStorage({
+      [archiveGroupKey(newestGroup.id)]: newestGroup,
+      [archiveGroupKey(olderGroup.id)]: olderGroup,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([
+        newestGroup,
+        olderGroup
+      ])
+    });
+
+    await expect(loadArchiveGroupSummaries(storage)).resolves.toEqual([
+      {
+        id: 'newest-group',
+        createdAt: newestGroup.createdAt,
+        source: 'manual',
+        title: 'Archived 1 tabs',
+        itemCount: 1
+      },
+      {
+        id: 'older-group',
+        createdAt: olderGroup.createdAt,
+        source: 'manual',
+        title: 'Archived 1 tabs',
+        itemCount: 1
+      }
+    ]);
+    expect(storage.getKeys).toEqual([STORAGE_KEYS.archiveGroupIndex]);
+    expect(storage.getCalls).toEqual([[STORAGE_KEYS.archiveGroupIndex]]);
+  });
+
+  it('loads all archive groups with one batched body read', async () => {
+    const newestGroup = archiveGroup('newest-group');
+    const olderGroup = archiveGroup('older-group');
+    const storage = new FakeStorage({
+      [archiveGroupKey(newestGroup.id)]: newestGroup,
+      [archiveGroupKey(olderGroup.id)]: olderGroup,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([
+        newestGroup,
+        olderGroup
+      ])
+    });
+
+    await expect(loadArchiveGroups(storage)).resolves.toEqual([
+      newestGroup,
+      olderGroup
+    ]);
+    expect(storage.getCalls).toEqual([
+      [STORAGE_KEYS.archiveGroupIndex],
+      [archiveGroupKey(newestGroup.id), archiveGroupKey(olderGroup.id)]
     ]);
   });
 
@@ -86,6 +190,44 @@ describe('archive storage adapter', () => {
     });
 
     await expect(loadArchiveGroups(storage)).resolves.toEqual([validGroup]);
+  });
+
+  it('migrates legacy archive groups into split-key storage idempotently', async () => {
+    const existingGroup = archiveGroup('existing-group');
+    const storage = new FakeStorage({
+      [STORAGE_KEYS.archiveGroups]: [{ id: 'broken' }, existingGroup]
+    });
+
+    await expect(loadArchiveGroups(storage)).resolves.toEqual([existingGroup]);
+    expect(storage.values[archiveGroupKey(existingGroup.id)]).toEqual(existingGroup);
+    expect(storage.values[STORAGE_KEYS.archiveGroupIndex]).toMatchObject({
+      groupIds: ['existing-group']
+    });
+
+    storage.setCalls = [];
+    await expect(loadArchiveGroups(storage)).resolves.toEqual([existingGroup]);
+    expect(storage.setCalls).toEqual([]);
+  });
+
+  it('loads one archive group by ID without loading unrelated group records', async () => {
+    const groupToLoad = archiveGroup('load-me');
+    const otherGroup = archiveGroup('other-group');
+    const storage = new FakeStorage({
+      [archiveGroupKey(groupToLoad.id)]: groupToLoad,
+      [archiveGroupKey(otherGroup.id)]: otherGroup,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([
+        groupToLoad,
+        otherGroup
+      ])
+    });
+
+    await expect(loadArchiveGroup('load-me', storage)).resolves.toEqual(
+      groupToLoad
+    );
+    expect(storage.getKeys).toEqual([
+      STORAGE_KEYS.archiveGroupIndex,
+      archiveGroupKey(groupToLoad.id)
+    ]);
   });
 
   it('replaces an existing archive group by ID', async () => {
@@ -100,32 +242,72 @@ describe('archive storage adapter', () => {
       }
     };
     const storage = new FakeStorage({
-      [STORAGE_KEYS.archiveGroups]: [existingGroup, otherGroup]
+      [archiveGroupKey(existingGroup.id)]: existingGroup,
+      [archiveGroupKey(otherGroup.id)]: otherGroup,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([
+        existingGroup,
+        otherGroup
+      ])
     });
 
     await expect(replaceArchiveGroup(updatedGroup, storage)).resolves.toEqual([
       updatedGroup,
       otherGroup
     ]);
+    expect(storage.setCalls[0]?.keys).toEqual([
+      archiveGroupKey(updatedGroup.id),
+      STORAGE_KEYS.archiveGroupIndex
+    ]);
+    expect(storage.values[archiveGroupKey(otherGroup.id)]).toEqual(otherGroup);
   });
 
   it('deletes an archive group by ID', async () => {
     const groupToDelete = archiveGroup('delete-me');
     const groupToKeep = archiveGroup('keep-me');
     const storage = new FakeStorage({
-      [STORAGE_KEYS.archiveGroups]: [groupToDelete, groupToKeep]
+      [archiveGroupKey(groupToDelete.id)]: groupToDelete,
+      [archiveGroupKey(groupToKeep.id)]: groupToKeep,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([
+        groupToDelete,
+        groupToKeep
+      ])
     });
 
     await expect(deleteArchiveGroup('delete-me', storage)).resolves.toEqual([
       groupToKeep
     ]);
-    expect(storage.values[STORAGE_KEYS.archiveGroups]).toEqual([groupToKeep]);
+    expect(storage.values[archiveGroupKey(groupToDelete.id)]).toBeUndefined();
+    expect(storage.values[archiveGroupKey(groupToKeep.id)]).toEqual(groupToKeep);
+    expect(storage.removeCalls).toEqual([[archiveGroupKey(groupToDelete.id)]]);
+  });
+
+  it('deletes an archive group record without loading remaining group bodies', async () => {
+    const groupToDelete = archiveGroup('delete-me');
+    const groupToKeep = archiveGroup('keep-me');
+    const storage = new FakeStorage({
+      [archiveGroupKey(groupToDelete.id)]: groupToDelete,
+      [archiveGroupKey(groupToKeep.id)]: groupToKeep,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([
+        groupToDelete,
+        groupToKeep
+      ])
+    });
+
+    await expect(
+      deleteArchiveGroupRecord('delete-me', storage)
+    ).resolves.toBeUndefined();
+    expect(storage.getCalls).toEqual([[STORAGE_KEYS.archiveGroupIndex]]);
+    expect(storage.values[archiveGroupKey(groupToDelete.id)]).toBeUndefined();
+    expect(storage.values[archiveGroupKey(groupToKeep.id)]).toEqual(groupToKeep);
   });
 
   it('deletes an archive item and keeps the rest of the group', async () => {
     const group = archiveGroup('group-1', ['item-1', 'item-2']);
+    const otherGroup = archiveGroup('other-group');
     const storage = new FakeStorage({
-      [STORAGE_KEYS.archiveGroups]: [group]
+      [archiveGroupKey(group.id)]: group,
+      [archiveGroupKey(otherGroup.id)]: otherGroup,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([group, otherGroup])
     });
 
     const result = await deleteArchiveItem('group-1', 'item-1', storage);
@@ -134,27 +316,39 @@ describe('archive storage adapter', () => {
       {
         id: 'group-1',
         items: [{ id: 'item-2' }]
+      },
+      {
+        id: 'other-group'
       }
     ]);
-    expect(storage.values[STORAGE_KEYS.archiveGroups]).toEqual(result);
+    expect(storage.values[archiveGroupKey('group-1')]).toMatchObject({
+      id: 'group-1',
+      items: [{ id: 'item-2' }]
+    });
+    expect(storage.values[archiveGroupKey(otherGroup.id)]).toEqual(otherGroup);
   });
 
   it('removes an archive group when its final item is deleted', async () => {
     const group = archiveGroup('group-1', ['item-1']);
     const storage = new FakeStorage({
-      [STORAGE_KEYS.archiveGroups]: [group]
+      [archiveGroupKey(group.id)]: group,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([group])
     });
 
     await expect(
       deleteArchiveItem('group-1', 'item-1', storage)
     ).resolves.toEqual([]);
-    expect(storage.values[STORAGE_KEYS.archiveGroups]).toEqual([]);
+    expect(storage.values[archiveGroupKey(group.id)]).toBeUndefined();
+    expect(storage.values[STORAGE_KEYS.archiveGroupIndex]).toMatchObject({
+      groupIds: []
+    });
   });
 
   it('deletes multiple archive items and keeps failed/remaining items', async () => {
     const group = archiveGroup('group-1', ['item-1', 'item-2', 'item-3']);
     const storage = new FakeStorage({
-      [STORAGE_KEYS.archiveGroups]: [group]
+      [archiveGroupKey(group.id)]: group,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([group])
     });
 
     const result = await deleteArchiveItems(
@@ -169,7 +363,91 @@ describe('archive storage adapter', () => {
         items: [{ id: 'item-2' }]
       }
     ]);
-    expect(storage.values[STORAGE_KEYS.archiveGroups]).toEqual(result);
+    expect(storage.values[archiveGroupKey(group.id)]).toMatchObject(result[0]);
+  });
+
+  it('deletes items from one group without loading unrelated group bodies', async () => {
+    const group = archiveGroup('group-1', ['item-1', 'item-2']);
+    const otherGroup = archiveGroup('other-group');
+    const storage = new FakeStorage({
+      [archiveGroupKey(group.id)]: group,
+      [archiveGroupKey(otherGroup.id)]: otherGroup,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([group, otherGroup])
+    });
+
+    await expect(
+      deleteArchiveItemsFromGroup('group-1', ['item-1'], storage)
+    ).resolves.toMatchObject({
+      id: 'group-1',
+      items: [{ id: 'item-2' }]
+    });
+    expect(storage.getCalls).toEqual([
+      [STORAGE_KEYS.archiveGroupIndex],
+      [archiveGroupKey(group.id)],
+      [STORAGE_KEYS.archiveGroupIndex]
+    ]);
+    expect(storage.getKeys).not.toContain(archiveGroupKey(otherGroup.id));
+  });
+
+  it('prunes expired and over-limit archive groups before saving', async () => {
+    const oldGroup = archiveGroup('old-group', ['old-item'], 1_000);
+    const recentGroup = archiveGroup('recent-group', ['recent-item'], 10_000);
+    const newGroup = archiveGroup('new-group', ['new-item'], 20_000);
+    const storage = new FakeStorage({
+      [archiveGroupKey(oldGroup.id)]: oldGroup,
+      [archiveGroupKey(recentGroup.id)]: recentGroup,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([
+        recentGroup,
+        oldGroup
+      ])
+    });
+
+    await saveArchiveGroup(newGroup, storage, {
+      archiveRetentionDays: 1,
+      maxArchiveGroups: 2,
+      now: 20_000 + 2 * 24 * 60 * 60 * 1000
+    });
+
+    await expect(loadArchiveGroups(storage)).resolves.toEqual([newGroup]);
+    expect(storage.values[archiveGroupKey(oldGroup.id)]).toBeUndefined();
+    expect(storage.values[archiveGroupKey(recentGroup.id)]).toBeUndefined();
+  });
+
+  it('treats pruning failures as archive save failures', async () => {
+    const existingGroup = archiveGroup('existing-group');
+    const newGroup = archiveGroup('new-group');
+    const storage = new FakeStorage({
+      [archiveGroupKey(existingGroup.id)]: existingGroup,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([existingGroup])
+    });
+    storage.failNextRemove = new Error('remove failed');
+
+    await expect(
+      saveArchiveGroup(newGroup, storage, {
+        maxArchiveGroups: 1
+      })
+    ).rejects.toThrow('remove failed');
+    expect(storage.values[archiveGroupKey(newGroup.id)]).toBeUndefined();
+  });
+
+  it('can prune archive storage directly', async () => {
+    const groupToPrune = archiveGroup('prune-me');
+    const groupToKeep = archiveGroup('keep-me');
+    const storage = new FakeStorage({
+      [archiveGroupKey(groupToPrune.id)]: groupToPrune,
+      [archiveGroupKey(groupToKeep.id)]: groupToKeep,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([
+        groupToKeep,
+        groupToPrune
+      ])
+    });
+
+    await expect(
+      pruneArchiveStorage({ maxArchiveGroups: 1 }, storage)
+    ).resolves.toMatchObject({
+      groupIds: ['keep-me']
+    });
+    expect(storage.values[archiveGroupKey(groupToPrune.id)]).toBeUndefined();
   });
 });
 
@@ -202,27 +480,56 @@ describe('last run summary storage adapter', () => {
 
 class FakeStorage implements ExtensionStorageArea {
   values: Record<string, unknown>;
+  getKeys: string[] = [];
+  getCalls: string[][] = [];
+  setCalls: Array<{ keys: string[] }> = [];
+  removeCalls: string[][] = [];
+  failNextRemove?: Error;
 
   constructor(values: Record<string, unknown> = {}) {
     this.values = { ...values };
   }
 
-  async get(key: string): Promise<Record<string, unknown>> {
-    return { [key]: this.values[key] };
+  async get(key: string | string[]): Promise<Record<string, unknown>> {
+    const keys = Array.isArray(key) ? key : [key];
+    this.getCalls.push(keys);
+    this.getKeys.push(...keys);
+
+    return Object.fromEntries(
+      keys.map((storageKey) => [storageKey, this.values[storageKey]])
+    );
   }
 
   async set(items: Record<string, unknown>): Promise<void> {
+    this.setCalls.push({ keys: Object.keys(items) });
     this.values = {
       ...this.values,
       ...items
     };
   }
+
+  async remove(key: string | string[]): Promise<void> {
+    if (this.failNextRemove !== undefined) {
+      throw this.failNextRemove;
+    }
+
+    const keys = Array.isArray(key) ? key : [key];
+    this.removeCalls.push(keys);
+
+    for (const storageKey of keys) {
+      delete this.values[storageKey];
+    }
+  }
 }
 
-function archiveGroup(id: string, itemIds = [`${id}-item`]): ArchiveGroup {
+function archiveGroup(
+  id: string,
+  itemIds = [`${id}-item`],
+  createdAt = 1_700_000_000_000
+): ArchiveGroup {
   return {
     id,
-    createdAt: 1_700_000_000_000,
+    createdAt,
     source: 'manual',
     thresholdHours: 72,
     title: `Archived ${itemIds.length} tabs`,
@@ -235,6 +542,24 @@ function archiveGroup(id: string, itemIds = [`${id}-item`]): ArchiveGroup {
       archivedAt: 1_700_000_000_000,
       originalWindowId: 1,
       originalIndex: index
+    }))
+  };
+}
+
+function archiveGroupKey(groupId: string): string {
+  return `archiveGroup:${groupId}`;
+}
+
+function archiveGroupIndex(groups: readonly ArchiveGroup[]): ArchiveGroupIndex {
+  return {
+    schemaVersion: 1,
+    groupIds: groups.map((group) => group.id),
+    entries: groups.map((group) => ({
+      id: group.id,
+      createdAt: group.createdAt,
+      source: group.source,
+      title: group.title,
+      itemCount: group.items.length
     }))
   };
 }

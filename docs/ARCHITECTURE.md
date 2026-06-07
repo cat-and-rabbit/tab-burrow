@@ -60,6 +60,7 @@ Responsibilities:
 - Set schedule interval in user-visible hours.
 - Edit excluded domains.
 - Choose whether restored records are removed from Archive after successful restore.
+- Configure optional archive retention days and maximum archive group count.
 - Configure safety options.
 - Group controls by the user's decision: what counts as old, when cleanup runs,
   and Archive behavior.
@@ -73,7 +74,9 @@ Responsibilities:
 
 Responsibilities:
 
-- Display archive groups.
+- Display archive group summaries from the compact index on initial load.
+- Lazily load a group body only when the user expands that group or invokes an
+  item-level action.
 - Search/filter archive records later.
 - Restore a single tab.
 - Restore all tabs in a group.
@@ -99,6 +102,21 @@ The wrapper should:
 - Create a new tab only when no matching tab exists.
 
 Keep this wrapper separate from stale tab selection and archive/close logic.
+
+## Archive page loading
+
+The Archive page should use two loading paths:
+
+- `loadArchiveGroupSummaries()` or equivalent: one storage read for
+  `archiveGroupIndex`, returning newest-first `ArchiveGroupIndexEntry` values.
+- `loadArchiveGroup(groupId)`: one group-body read for expansion, restore,
+  per-item deletion, or full-group restore.
+
+The existing `loadArchiveGroups()` style full-body load should not be used for
+initial Archive page rendering. It can remain as a compatibility helper for
+tests, migration checks, export flows, or other workflows that explicitly need
+all group bodies. If a future workflow does need all bodies, prefer a batched
+multi-key storage read over sequential per-group reads.
 
 ## Suggested source layout
 
@@ -151,6 +169,8 @@ If no candidates, skip archive write and jump to Archive page
   ↓ candidates exist
 Create ArchiveGroup from candidates
   ↓
+Prune archive storage if a configured limit requires it
+  ↓
 Write ArchiveGroup to chrome.storage.local
   ↓
 Re-query tabs and re-run candidate selection for archived tab IDs
@@ -185,6 +205,33 @@ Save run summary
 Scheduled cleanup must be opt-in and conservative. It should use the same candidate selection function as manual cleanup.
 
 If scheduled cleanup is disabled, the alarm runner exits before querying tabs or writing archive records.
+
+## Archive storage architecture
+
+Archive storage must be append-friendly. Do not keep all archive groups in a
+single unbounded array that is read and rewritten for every cleanup run.
+
+Use a Chrome storage adapter with these responsibilities:
+
+- Store each archive group under a stable per-group key, such as
+  `archiveGroup:<groupId>`.
+- Store compact ordering and summary metadata under `archiveGroupIndex`.
+- Load the Archive page's initial list by reading `archiveGroupIndex` only.
+- Fetch a full group record only when display or action handling needs its
+  `items` array.
+- Avoid `1 + N` sequential storage reads for the initial Archive page render.
+- Save a new archive group by writing the group record and updating the compact
+  index, not by rewriting every archived group.
+- Replace or delete a group by touching only that group key plus the index.
+- Migrate the legacy `archiveGroups` array layout idempotently before relying on
+  split-key reads.
+- Keep all Chrome storage calls behind `src/chrome/storageApi.ts` or a sibling
+  adapter so UI and cleanup flows do not depend on storage key details.
+
+The manifest should request `unlimitedStorage` with this storage redesign. That
+permission does not replace retention: the extension should still support
+explicit deletion and a conservative pruning policy for users who do not want an
+unbounded local archive.
 
 ## Important implementation boundary
 
@@ -244,6 +291,7 @@ Recommended skip reasons:
 Archive-first behavior is mandatory.
 
 - If archive write fails, do not close tabs.
+- If required migration or pruning fails before archive write, do not close tabs.
 - After archive write succeeds, re-query tabs before closing and close only tabs that still pass candidate selection.
 - If safety revalidation fails, do not close tabs and record the attempted tab IDs as failures.
 - If tab close partly fails, preserve archive records and show a partial failure summary.

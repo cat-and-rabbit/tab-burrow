@@ -1,8 +1,8 @@
 import type { ArchiveGroup, ArchiveItem } from '../types';
 import type { ExtensionStorageArea } from './storageApi';
 import {
-  deleteArchiveItems,
-  loadArchiveGroups,
+  deleteArchiveItemsFromGroup,
+  loadArchiveGroup,
   replaceArchiveGroup
 } from './storageApi';
 
@@ -82,13 +82,10 @@ export async function restoreArchiveItems(
 
   if (restoredItemIds.length > 0) {
     if (options.deleteRestoredArchiveRecords === true) {
-      const archiveGroups = await deleteArchiveItems(
+      const remainingGroup = await deleteArchiveItemsFromGroup(
         groupId,
         restoredItemIds,
         options.storageArea
-      );
-      const remainingGroup = archiveGroups.find(
-        (archiveGroup) => archiveGroup.id === groupId
       );
 
       return {
@@ -153,8 +150,7 @@ async function findArchiveGroup(
   groupId: string,
   storageArea: ExtensionStorageArea | undefined
 ): Promise<ArchiveGroup> {
-  const archiveGroups = await loadArchiveGroups(storageArea);
-  const group = archiveGroups.find((archiveGroup) => archiveGroup.id === groupId);
+  const group = await loadArchiveGroup(groupId, storageArea);
 
   if (group === undefined) {
     throw new Error(`Archive group ${groupId} was not found.`);

@@ -29,3 +29,17 @@ export interface CloseResult {
     message: string;
   }>;
 }
+
+export interface ArchiveGroupIndexEntry {
+  id: string;
+  createdAt: number;
+  source: ArchiveGroup['source'];
+  title: string;
+  itemCount: number;
+}
+
+export interface ArchiveGroupIndex {
+  schemaVersion: 1;
+  groupIds: string[];
+  entries: ArchiveGroupIndexEntry[];
+}

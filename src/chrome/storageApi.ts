@@ -1,15 +1,27 @@
 import { mergeSettingsWithDefaults } from '../core/settings';
 import {
   STORAGE_KEYS,
+  type ArchiveGroupIndex,
+  type ArchiveGroupIndexEntry,
   type ArchiveGroup,
   type LastRunSummary,
   type Settings
 } from '../types';
 
 export interface ExtensionStorageArea {
-  get(key: string): Promise<Record<string, unknown>>;
+  get(key: string | string[]): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
+  remove?(key: string | string[]): Promise<void>;
 }
+
+export interface ArchiveStorageOptions {
+  archiveRetentionDays?: number;
+  maxArchiveGroups?: number;
+  now?: number;
+}
+
+const ARCHIVE_GROUP_KEY_PREFIX = 'archiveGroup:';
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export async function loadSettings(
   storageArea = getLocalStorageArea()
@@ -35,64 +47,108 @@ export async function saveSettings(
 export async function loadArchiveGroups(
   storageArea = getLocalStorageArea()
 ): Promise<ArchiveGroup[]> {
-  const storedValues = await storageArea.get(STORAGE_KEYS.archiveGroups);
-  const archiveGroups = storedValues[STORAGE_KEYS.archiveGroups];
+  const archiveGroupIndex = await loadArchiveGroupIndex(storageArea);
+  const storageKeys = archiveGroupIndex.groupIds.map(archiveGroupStorageKey);
 
-  return Array.isArray(archiveGroups)
-    ? archiveGroups.filter(isArchiveGroup)
-    : [];
+  if (storageKeys.length === 0) {
+    return [];
+  }
+
+  const storedValues = await storageArea.get(storageKeys);
+
+  return storageKeys
+    .map((storageKey) => storedValues[storageKey])
+    .filter(isArchiveGroup);
+}
+
+export async function loadArchiveGroupSummaries(
+  storageArea = getLocalStorageArea()
+): Promise<ArchiveGroupIndexEntry[]> {
+  const archiveGroupIndex = await loadArchiveGroupIndex(storageArea);
+  const entriesById = new Map(
+    archiveGroupIndex.entries.map((entry) => [entry.id, entry])
+  );
+
+  return archiveGroupIndex.groupIds
+    .map((groupId) => entriesById.get(groupId))
+    .filter(isArchiveGroupIndexEntry);
+}
+
+export async function loadArchiveGroup(
+  groupId: string,
+  storageArea = getLocalStorageArea()
+): Promise<ArchiveGroup | undefined> {
+  const archiveGroupIndex = await loadArchiveGroupIndex(storageArea);
+
+  if (!archiveGroupIndex.groupIds.includes(groupId)) {
+    return undefined;
+  }
+
+  return loadArchiveGroupFromKey(groupId, storageArea);
 }
 
 export async function saveArchiveGroup(
   archiveGroup: ArchiveGroup,
-  storageArea = getLocalStorageArea()
-): Promise<ArchiveGroup[]> {
-  const archiveGroups = await loadArchiveGroups(storageArea);
-  const nextArchiveGroups = [archiveGroup, ...archiveGroups];
+  storageArea = getLocalStorageArea(),
+  options: ArchiveStorageOptions = {}
+): Promise<ArchiveGroup> {
+  const prunedIndex = await pruneArchiveStorage(options, storageArea, 1);
+  const nextArchiveGroupIndex = upsertArchiveGroupIndexEntry(
+    prunedIndex,
+    archiveGroup,
+    'front'
+  );
 
   await storageArea.set({
-    [STORAGE_KEYS.archiveGroups]: nextArchiveGroups
+    [archiveGroupStorageKey(archiveGroup.id)]: archiveGroup,
+    [STORAGE_KEYS.archiveGroupIndex]: nextArchiveGroupIndex
   });
 
-  return nextArchiveGroups;
+  return archiveGroup;
 }
 
 export async function replaceArchiveGroup(
   archiveGroup: ArchiveGroup,
   storageArea = getLocalStorageArea()
 ): Promise<ArchiveGroup[]> {
-  const archiveGroups = await loadArchiveGroups(storageArea);
-  const existingIndex = archiveGroups.findIndex(
-    (storedGroup) => storedGroup.id === archiveGroup.id
+  const archiveGroupIndex = await loadArchiveGroupIndex(storageArea);
+  const nextArchiveGroupIndex = upsertArchiveGroupIndexEntry(
+    archiveGroupIndex,
+    archiveGroup,
+    'preserve'
   );
-  const nextArchiveGroups =
-    existingIndex === -1
-      ? [archiveGroup, ...archiveGroups]
-      : archiveGroups.map((storedGroup) =>
-          storedGroup.id === archiveGroup.id ? archiveGroup : storedGroup
-        );
 
   await storageArea.set({
-    [STORAGE_KEYS.archiveGroups]: nextArchiveGroups
+    [archiveGroupStorageKey(archiveGroup.id)]: archiveGroup,
+    [STORAGE_KEYS.archiveGroupIndex]: nextArchiveGroupIndex
   });
 
-  return nextArchiveGroups;
+  return loadArchiveGroups(storageArea);
 }
 
 export async function deleteArchiveGroup(
   groupId: string,
   storageArea = getLocalStorageArea()
 ): Promise<ArchiveGroup[]> {
-  const archiveGroups = await loadArchiveGroups(storageArea);
-  const nextArchiveGroups = archiveGroups.filter(
-    (archiveGroup) => archiveGroup.id !== groupId
+  await deleteArchiveGroupRecord(groupId, storageArea);
+
+  return loadArchiveGroups(storageArea);
+}
+
+export async function deleteArchiveGroupRecord(
+  groupId: string,
+  storageArea = getLocalStorageArea()
+): Promise<void> {
+  const archiveGroupIndex = await loadArchiveGroupIndex(storageArea);
+  const nextArchiveGroupIndex = removeArchiveGroupIdsFromIndex(
+    archiveGroupIndex,
+    [groupId]
   );
 
   await storageArea.set({
-    [STORAGE_KEYS.archiveGroups]: nextArchiveGroups
+    [STORAGE_KEYS.archiveGroupIndex]: nextArchiveGroupIndex
   });
-
-  return nextArchiveGroups;
+  await removeArchiveGroupKeys([groupId], storageArea);
 }
 
 export async function deleteArchiveItem(
@@ -108,24 +164,75 @@ export async function deleteArchiveItems(
   itemIds: readonly string[],
   storageArea = getLocalStorageArea()
 ): Promise<ArchiveGroup[]> {
-  const archiveGroups = await loadArchiveGroups(storageArea);
+  await deleteArchiveItemsFromGroup(groupId, itemIds, storageArea);
+
+  return loadArchiveGroups(storageArea);
+}
+
+export async function deleteArchiveItemsFromGroup(
+  groupId: string,
+  itemIds: readonly string[],
+  storageArea = getLocalStorageArea()
+): Promise<ArchiveGroup | undefined> {
   const itemIdSet = new Set(itemIds);
-  const nextArchiveGroups = archiveGroups
-    .map((archiveGroup) =>
-      archiveGroup.id === groupId
-        ? {
-            ...archiveGroup,
-            items: archiveGroup.items.filter((item) => !itemIdSet.has(item.id))
-          }
-        : archiveGroup
-    )
-    .filter((archiveGroup) => archiveGroup.items.length > 0);
+  const archiveGroup = await loadArchiveGroup(groupId, storageArea);
+
+  if (archiveGroup === undefined) {
+    return undefined;
+  }
+
+  const nextArchiveGroup: ArchiveGroup = {
+    ...archiveGroup,
+    items: archiveGroup.items.filter((item) => !itemIdSet.has(item.id))
+  };
+
+  if (nextArchiveGroup.items.length === 0) {
+    await deleteArchiveGroupRecord(groupId, storageArea);
+    return undefined;
+  }
+
+  const archiveGroupIndex = await loadArchiveGroupIndex(storageArea);
+  const nextArchiveGroupIndex = upsertArchiveGroupIndexEntry(
+    archiveGroupIndex,
+    nextArchiveGroup,
+    'preserve'
+  );
 
   await storageArea.set({
-    [STORAGE_KEYS.archiveGroups]: nextArchiveGroups
+    [archiveGroupStorageKey(groupId)]: nextArchiveGroup,
+    [STORAGE_KEYS.archiveGroupIndex]: nextArchiveGroupIndex
   });
 
-  return nextArchiveGroups;
+  return nextArchiveGroup;
+}
+
+export async function pruneArchiveStorage(
+  options: ArchiveStorageOptions = {},
+  storageArea = getLocalStorageArea(),
+  incomingGroupCount = 0
+): Promise<ArchiveGroupIndex> {
+  const archiveGroupIndex = await loadArchiveGroupIndex(storageArea);
+  const groupIdsToPrune = findArchiveGroupIdsToPrune(
+    archiveGroupIndex,
+    options,
+    incomingGroupCount
+  );
+
+  if (groupIdsToPrune.length === 0) {
+    return archiveGroupIndex;
+  }
+
+  const nextArchiveGroupIndex = removeArchiveGroupIdsFromIndex(
+    archiveGroupIndex,
+    groupIdsToPrune
+  );
+
+  await storageArea.set({
+    [STORAGE_KEYS.archiveGroupIndex]: nextArchiveGroupIndex
+  });
+  await removeArchiveGroupKeys(groupIdsToPrune, storageArea);
+
+  return nextArchiveGroupIndex;
 }
 
 export async function loadLastRunSummary(
@@ -152,6 +259,208 @@ function getLocalStorageArea(): ExtensionStorageArea {
   return chrome.storage.local as ExtensionStorageArea;
 }
 
+function archiveGroupStorageKey(groupId: string): string {
+  return `${ARCHIVE_GROUP_KEY_PREFIX}${groupId}`;
+}
+
+async function loadArchiveGroupIndex(
+  storageArea: ExtensionStorageArea
+): Promise<ArchiveGroupIndex> {
+  const storedValues = await storageArea.get(STORAGE_KEYS.archiveGroupIndex);
+  const archiveGroupIndex = storedValues[STORAGE_KEYS.archiveGroupIndex];
+
+  return isArchiveGroupIndex(archiveGroupIndex)
+    ? archiveGroupIndex
+    : migrateLegacyArchiveGroups(storageArea);
+}
+
+async function migrateLegacyArchiveGroups(
+  storageArea: ExtensionStorageArea
+): Promise<ArchiveGroupIndex> {
+  const storedValues = await storageArea.get(STORAGE_KEYS.archiveGroups);
+  const legacyArchiveGroups = storedValues[STORAGE_KEYS.archiveGroups];
+  const validArchiveGroups = Array.isArray(legacyArchiveGroups)
+    ? legacyArchiveGroups.filter(isArchiveGroup)
+    : [];
+
+  if (validArchiveGroups.length === 0) {
+    return emptyArchiveGroupIndex();
+  }
+
+  const archiveGroupIndex = createArchiveGroupIndex(validArchiveGroups);
+  const splitArchiveGroups = Object.fromEntries(
+    validArchiveGroups.map((archiveGroup) => [
+      archiveGroupStorageKey(archiveGroup.id),
+      archiveGroup
+    ])
+  );
+
+  await storageArea.set({
+    ...splitArchiveGroups,
+    [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex
+  });
+
+  return archiveGroupIndex;
+}
+
+async function loadArchiveGroupFromKey(
+  groupId: string,
+  storageArea: ExtensionStorageArea
+): Promise<ArchiveGroup | undefined> {
+  const storageKey = archiveGroupStorageKey(groupId);
+  const storedValues = await storageArea.get(storageKey);
+  const archiveGroup = storedValues[storageKey];
+
+  return isArchiveGroup(archiveGroup) ? archiveGroup : undefined;
+}
+
+function emptyArchiveGroupIndex(): ArchiveGroupIndex {
+  return {
+    schemaVersion: 1,
+    groupIds: [],
+    entries: []
+  };
+}
+
+function createArchiveGroupIndex(
+  archiveGroups: readonly ArchiveGroup[]
+): ArchiveGroupIndex {
+  const seenGroupIds = new Set<string>();
+  const entries: ArchiveGroupIndexEntry[] = [];
+  const groupIds: string[] = [];
+
+  for (const archiveGroup of archiveGroups) {
+    if (seenGroupIds.has(archiveGroup.id)) {
+      continue;
+    }
+
+    seenGroupIds.add(archiveGroup.id);
+    groupIds.push(archiveGroup.id);
+    entries.push(createArchiveGroupIndexEntry(archiveGroup));
+  }
+
+  return {
+    schemaVersion: 1,
+    groupIds,
+    entries
+  };
+}
+
+function createArchiveGroupIndexEntry(
+  archiveGroup: ArchiveGroup
+): ArchiveGroupIndexEntry {
+  return {
+    id: archiveGroup.id,
+    createdAt: archiveGroup.createdAt,
+    source: archiveGroup.source,
+    title: archiveGroup.title,
+    itemCount: archiveGroup.items.length
+  };
+}
+
+function upsertArchiveGroupIndexEntry(
+  archiveGroupIndex: ArchiveGroupIndex,
+  archiveGroup: ArchiveGroup,
+  placement: 'front' | 'preserve'
+): ArchiveGroupIndex {
+  const entry = createArchiveGroupIndexEntry(archiveGroup);
+  const existingGroupIds = archiveGroupIndex.groupIds.filter(
+    (groupId) => groupId !== archiveGroup.id
+  );
+  const groupIds =
+    placement === 'front' || !archiveGroupIndex.groupIds.includes(archiveGroup.id)
+      ? [archiveGroup.id, ...existingGroupIds]
+      : archiveGroupIndex.groupIds;
+  const entriesById = new Map(
+    archiveGroupIndex.entries.map((indexEntry) => [indexEntry.id, indexEntry])
+  );
+  entriesById.set(archiveGroup.id, entry);
+
+  return {
+    schemaVersion: 1,
+    groupIds,
+    entries: groupIds
+      .map((groupId) => entriesById.get(groupId))
+      .filter(isArchiveGroupIndexEntry)
+  };
+}
+
+function removeArchiveGroupIdsFromIndex(
+  archiveGroupIndex: ArchiveGroupIndex,
+  groupIdsToRemove: readonly string[]
+): ArchiveGroupIndex {
+  const groupIdSet = new Set(groupIdsToRemove);
+  const groupIds = archiveGroupIndex.groupIds.filter(
+    (groupId) => !groupIdSet.has(groupId)
+  );
+  const entries = archiveGroupIndex.entries.filter(
+    (entry) => !groupIdSet.has(entry.id)
+  );
+
+  return {
+    schemaVersion: 1,
+    groupIds,
+    entries
+  };
+}
+
+async function removeArchiveGroupKeys(
+  groupIds: readonly string[],
+  storageArea: ExtensionStorageArea
+): Promise<void> {
+  if (groupIds.length === 0) {
+    return;
+  }
+
+  const storageKeys = groupIds.map(archiveGroupStorageKey);
+
+  if (storageArea.remove !== undefined) {
+    await storageArea.remove(storageKeys);
+    return;
+  }
+
+  await storageArea.set(
+    Object.fromEntries(storageKeys.map((storageKey) => [storageKey, undefined]))
+  );
+}
+
+function findArchiveGroupIdsToPrune(
+  archiveGroupIndex: ArchiveGroupIndex,
+  options: ArchiveStorageOptions,
+  incomingGroupCount: number
+): string[] {
+  const groupIdsToPrune = new Set<string>();
+  const now = options.now ?? Date.now();
+
+  if (options.archiveRetentionDays !== undefined) {
+    const cutoff = now - options.archiveRetentionDays * MS_PER_DAY;
+
+    for (const entry of archiveGroupIndex.entries) {
+      if (entry.createdAt < cutoff) {
+        groupIdsToPrune.add(entry.id);
+      }
+    }
+  }
+
+  if (options.maxArchiveGroups !== undefined) {
+    const maxExistingGroups = Math.max(
+      options.maxArchiveGroups - incomingGroupCount,
+      0
+    );
+    const remainingGroupIds = archiveGroupIndex.groupIds.filter(
+      (groupId) => !groupIdsToPrune.has(groupId)
+    );
+
+    for (const groupId of remainingGroupIds.slice(maxExistingGroups)) {
+      groupIdsToPrune.add(groupId);
+    }
+  }
+
+  return archiveGroupIndex.groupIds.filter((groupId) =>
+    groupIdsToPrune.has(groupId)
+  );
+}
+
 function isArchiveGroup(value: unknown): value is ArchiveGroup {
   if (!isRecord(value)) {
     return false;
@@ -164,6 +473,36 @@ function isArchiveGroup(value: unknown): value is ArchiveGroup {
     typeof value.thresholdHours === 'number' &&
     typeof value.title === 'string' &&
     Array.isArray(value.items)
+  );
+}
+
+function isArchiveGroupIndex(value: unknown): value is ArchiveGroupIndex {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    value.schemaVersion === 1 &&
+    Array.isArray(value.groupIds) &&
+    value.groupIds.every((groupId) => typeof groupId === 'string') &&
+    Array.isArray(value.entries) &&
+    value.entries.every(isArchiveGroupIndexEntry)
+  );
+}
+
+function isArchiveGroupIndexEntry(
+  value: unknown
+): value is ArchiveGroupIndexEntry {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.id === 'string' &&
+    typeof value.createdAt === 'number' &&
+    (value.source === 'manual' || value.source === 'scheduled') &&
+    typeof value.title === 'string' &&
+    typeof value.itemCount === 'number'
   );
 }
 

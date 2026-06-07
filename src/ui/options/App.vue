@@ -2,6 +2,8 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { loadSettings, saveSettings } from '../../chrome/storageApi';
 import {
+  isValidArchiveRetentionDays,
+  isValidMaxArchiveGroups,
   isValidScheduleIntervalHours,
   isValidSchedulePeriodMinutes,
   isValidStaleThresholdHours,
@@ -15,6 +17,10 @@ const STALE_THRESHOLD_MIN_HOURS = 1;
 const STALE_THRESHOLD_MAX_HOURS = 8760;
 const SCHEDULE_INTERVAL_MIN_HOURS = 1;
 const SCHEDULE_INTERVAL_MAX_HOURS = 720;
+const ARCHIVE_RETENTION_MIN_DAYS = 1;
+const ARCHIVE_RETENTION_MAX_DAYS = 3650;
+const MAX_ARCHIVE_GROUPS_MIN = 1;
+const MAX_ARCHIVE_GROUPS_MAX = 10000;
 
 const isLoading = ref(true);
 const isSaving = ref(false);
@@ -23,6 +29,8 @@ const scheduledCleanupEnabled = ref(false);
 const scheduleIntervalHours = ref('24');
 const includeDiscardedTabs = ref(true);
 const deleteRestoredArchiveRecords = ref(false);
+const archiveRetentionDays = ref('');
+const maxArchiveGroups = ref('');
 const excludedDomainsText = ref('');
 const settings = ref<Settings | undefined>();
 const toastMessage = ref<string | undefined>();
@@ -85,6 +93,28 @@ async function handleSubmit(): Promise<void> {
     }
   }
 
+  const retentionDays = parseOptionalWholeNumber(
+    archiveRetentionDays.value,
+    'Archive retention',
+    ARCHIVE_RETENTION_MIN_DAYS,
+    ARCHIVE_RETENTION_MAX_DAYS,
+    isValidArchiveRetentionDays
+  );
+  if (errorMessage.value !== undefined) {
+    return;
+  }
+
+  const archiveGroupLimit = parseOptionalWholeNumber(
+    maxArchiveGroups.value,
+    'Maximum archive groups',
+    MAX_ARCHIVE_GROUPS_MIN,
+    MAX_ARCHIVE_GROUPS_MAX,
+    isValidMaxArchiveGroups
+  );
+  if (errorMessage.value !== undefined) {
+    return;
+  }
+
   isSaving.value = true;
   try {
     const savedSettings = await saveSettings({
@@ -94,6 +124,8 @@ async function handleSubmit(): Promise<void> {
       schedulePeriodMinutes,
       includeDiscardedTabs: includeDiscardedTabs.value,
       deleteRestoredArchiveRecords: deleteRestoredArchiveRecords.value,
+      archiveRetentionDays: retentionDays,
+      maxArchiveGroups: archiveGroupLimit,
       excludedDomains: normalizeExcludedDomains(
         excludedDomainsText.value.split('\n')
       )
@@ -118,7 +150,35 @@ function setFormValues(nextSettings: Settings): void {
   includeDiscardedTabs.value = nextSettings.includeDiscardedTabs;
   deleteRestoredArchiveRecords.value =
     nextSettings.deleteRestoredArchiveRecords;
+  archiveRetentionDays.value =
+    nextSettings.archiveRetentionDays === undefined
+      ? ''
+      : String(nextSettings.archiveRetentionDays);
+  maxArchiveGroups.value =
+    nextSettings.maxArchiveGroups === undefined
+      ? ''
+      : String(nextSettings.maxArchiveGroups);
   excludedDomainsText.value = nextSettings.excludedDomains.join('\n');
+}
+
+function parseOptionalWholeNumber(
+  value: string,
+  label: string,
+  min: number,
+  max: number,
+  validator: (value: unknown) => value is number
+): number | undefined {
+  if (value.trim() === '') {
+    return undefined;
+  }
+
+  const parsedValue = Number(value);
+  if (!validator(parsedValue) || parsedValue < min || parsedValue > max) {
+    errorMessage.value = `${label} must be a whole number from ${min} to ${max}.`;
+    return undefined;
+  }
+
+  return parsedValue;
 }
 
 function showToast(message: string): void {
@@ -242,6 +302,43 @@ function dismissToast(): void {
                 When a tab restores successfully, remove that saved record
                 instead of keeping it marked as restored.
               </span>
+            </span>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Archive retention</span>
+            <span class="input-with-suffix">
+              <input
+                v-model="archiveRetentionDays"
+                :min="ARCHIVE_RETENTION_MIN_DAYS"
+                :max="ARCHIVE_RETENTION_MAX_DAYS"
+                step="1"
+                type="number"
+                inputmode="numeric"
+                placeholder="No limit"
+              />
+              <span class="input-suffix">days</span>
+            </span>
+            <span class="help-text">
+              Leave blank to keep records until you delete them. When set, older
+              archive groups are pruned before a cleanup closes tabs.
+            </span>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Maximum archive groups</span>
+            <input
+              v-model="maxArchiveGroups"
+              :min="MAX_ARCHIVE_GROUPS_MIN"
+              :max="MAX_ARCHIVE_GROUPS_MAX"
+              step="1"
+              type="number"
+              inputmode="numeric"
+              placeholder="No limit"
+            />
+            <span class="help-text">
+              Leave blank for no group count limit. When set, the oldest groups
+              are pruned before a new archive group is saved.
             </span>
           </label>
         </fieldset>

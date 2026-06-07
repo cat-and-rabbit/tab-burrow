@@ -36,6 +36,14 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - User can restore an entire archive group.
 - User can delete archived records.
 - User can choose whether successfully restored records are removed from Archive.
+- Archive storage scales for long-running use without rewriting every archived
+  group on each save.
+- Archive list loading scales for long-running use without reading every
+  archived group body on initial page load.
+- Archive storage has a conservative retention or pruning path so saved tab
+  metadata cannot grow forever without user control.
+- User can configure optional archive retention days and maximum archive group
+  count from Options.
 - User can enable scheduled cleanup with a visible interval.
 - Pinned, active, audible, special-scheme, and incognito tabs are excluded by default.
 - Opening the Archive page after action cleanup should reuse an already-open Archive tab and activate it instead of creating duplicate tabs.
@@ -45,6 +53,9 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
   stale-candidate criteria, scheduled cleanup timing, and Archive behavior.
 - The scheduled cleanup interval field should be disabled when scheduled cleanup is off.
 - User-facing hour inputs should show the unit beside the input, validate whole positive hours, and reject out-of-range values before saving.
+- User-facing Archive retention inputs should allow blank values for no limit,
+  validate whole positive values when filled, and explain that pruning happens
+  before cleanup closes tabs.
 - Options controls that use Chrome or Archive-specific terms should include short explanatory helper text.
 
 ### Should have
@@ -63,7 +74,6 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - Restore group into a new window.
 - Open all tabs from an archive group.
 - Search archived tabs.
-- Archive retention cleanup.
 - Tab group-aware restore.
 
 ## Explicit non-goals for MVP
@@ -125,6 +135,31 @@ Acceptance criteria:
 - User can delete a single archived tab record.
 - User can delete an entire archive group.
 - Deleting archive records does not close or restore tabs.
+
+### Archive storage scalability
+
+As a user, I want the extension to keep working after months of archive use, so
+that scheduled cleanup and manual cleanup do not become slow or fail because the
+archive history grew.
+
+Acceptance criteria:
+
+- The extension does not store all archive groups as one unbounded array under a
+  single storage key.
+- A new archive group can be saved without reading and rewriting every existing
+  archive group.
+- Archive list ordering is maintained through a compact index or equivalent
+  metadata structure.
+- The Archive page initial list is rendered from compact index entries and does
+  not fetch every group's `items` array.
+- A group's full record is loaded lazily only when the user expands it or starts
+  an action that needs item-level data, such as restore or item deletion.
+- The manifest requests `unlimitedStorage` for long-running local archive
+  retention.
+- Storage pruning runs before closing tabs when limits are enabled, and archive
+  save failure still prevents tab closure.
+- Users retain explicit control of archive deletion, and any automatic pruning
+  behavior is documented and conservative.
 
 ### Extension page navigation
 

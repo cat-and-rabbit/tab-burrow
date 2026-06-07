@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   isAllowedScheme,
+  isValidArchiveRetentionDays,
   isValidMaxTabsPerRun,
+  isValidMaxArchiveGroups,
   isValidScheduleIntervalHours,
   isValidSchedulePeriodMinutes,
   isValidStaleThresholdHours,
@@ -46,6 +48,7 @@ describe('STORAGE_KEYS', () => {
     expect(STORAGE_KEYS).toEqual({
       settings: 'settings',
       archiveGroups: 'archiveGroups',
+      archiveGroupIndex: 'archiveGroupIndex',
       lastRunSummary: 'lastRunSummary'
     });
   });
@@ -63,12 +66,16 @@ describe('settings validation helpers', () => {
     expect(isValidScheduleIntervalHours(24)).toBe(true);
     expect(isValidSchedulePeriodMinutes(1440)).toBe(true);
     expect(isValidMaxTabsPerRun(50)).toBe(true);
+    expect(isValidArchiveRetentionDays(90)).toBe(true);
+    expect(isValidMaxArchiveGroups(500)).toBe(true);
 
     expect(isValidStaleThresholdHours(0)).toBe(false);
     expect(isValidStaleThresholdHours(1.5)).toBe(false);
     expect(isValidScheduleIntervalHours(1.5)).toBe(false);
     expect(isValidSchedulePeriodMinutes(Number.NaN)).toBe(false);
     expect(isValidMaxTabsPerRun(1.5)).toBe(false);
+    expect(isValidArchiveRetentionDays(0)).toBe(false);
+    expect(isValidMaxArchiveGroups(1.5)).toBe(false);
   });
 
   it('converts schedule hours for internal alarm minutes', () => {
@@ -97,7 +104,9 @@ describe('settings validation helpers', () => {
       excludedDomains: [' News.YCombinator.com '],
       allowedSchemes: ['https:', 'file:'],
       maxTabsPerRun: 10,
-      deleteRestoredArchiveRecords: true
+      deleteRestoredArchiveRecords: true,
+      archiveRetentionDays: 90,
+      maxArchiveGroups: 500
     });
 
     expect(settings).toEqual({
@@ -108,7 +117,9 @@ describe('settings validation helpers', () => {
       allowedSchemes: ['https:'],
       excludedDomains: ['news.ycombinator.com'],
       maxTabsPerRun: 10,
-      deleteRestoredArchiveRecords: true
+      deleteRestoredArchiveRecords: true,
+      archiveRetentionDays: 90,
+      maxArchiveGroups: 500
     });
   });
 

@@ -35,7 +35,11 @@ async function saveCleanupArchiveGroup(
     archivedAt: input.archivedAt ?? Date.now()
   });
 
-  await saveArchiveGroup(archiveGroup, input.storageArea);
+  await saveArchiveGroup(archiveGroup, input.storageArea, {
+    archiveRetentionDays: input.settings.archiveRetentionDays,
+    maxArchiveGroups: input.settings.maxArchiveGroups,
+    now: input.archivedAt
+  });
 
   return archiveGroup;
 }

@@ -41,6 +41,14 @@ export function isValidMaxTabsPerRun(value: unknown): value is number {
   return Number.isInteger(value) && isPositiveFiniteNumber(value);
 }
 
+export function isValidArchiveRetentionDays(value: unknown): value is number {
+  return Number.isInteger(value) && isPositiveFiniteNumber(value);
+}
+
+export function isValidMaxArchiveGroups(value: unknown): value is number {
+  return Number.isInteger(value) && isPositiveFiniteNumber(value);
+}
+
 export function normalizeExcludedDomains(value: unknown): string[] {
   if (!Array.isArray(value)) {
     return [];
@@ -70,7 +78,7 @@ export function mergeSettingsWithDefaults(stored: unknown): Settings {
     return cloneDefaultSettings();
   }
 
-  return {
+  const settings: Settings = {
     staleThresholdHours: isValidStaleThresholdHours(stored.staleThresholdHours)
       ? stored.staleThresholdHours
       : DEFAULT_SETTINGS.staleThresholdHours,
@@ -122,6 +130,16 @@ export function mergeSettingsWithDefaults(stored: unknown): Settings {
       DEFAULT_SETTINGS.deleteRestoredArchiveRecords
     )
   };
+
+  if (isValidArchiveRetentionDays(stored.archiveRetentionDays)) {
+    settings.archiveRetentionDays = stored.archiveRetentionDays;
+  }
+
+  if (isValidMaxArchiveGroups(stored.maxArchiveGroups)) {
+    settings.maxArchiveGroups = stored.maxArchiveGroups;
+  }
+
+  return settings;
 }
 
 function cloneDefaultSettings(): Settings {

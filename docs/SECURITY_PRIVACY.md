@@ -43,9 +43,15 @@ MVP permissions:
 
 ```json
 {
-  "permissions": ["tabs", "storage", "alarms"]
+  "permissions": ["tabs", "storage", "alarms", "unlimitedStorage"]
 }
 ```
+
+`unlimitedStorage` is included because archive records are durable local user
+data and the extension is designed for long-running use. This permission is
+paired with compact metadata, split-key archive storage, and user-controlled
+deletion or pruning. It must not be used to justify storing page content or
+unrelated browsing data.
 
 Do not add broad `host_permissions` for the MVP.
 
@@ -85,6 +91,8 @@ Never reverse this order.
 - User can delete archive data.
 - User can restore archived tabs.
 - User can opt in to removing successfully restored records from Archive.
+- User should have a visible way to limit or prune archive retention before
+  archive history can grow without bound.
 
 ## Known limitations
 
@@ -96,7 +104,8 @@ To detect unsaved form input, the extension would need content scripts and broad
 
 Reviewed on 2026-06-07 for the current MVP implementation.
 
-- Manifest permissions are limited to `tabs`, `storage`, and `alarms`.
+- Manifest permissions are limited to `tabs`, `storage`, `alarms`, and
+  `unlimitedStorage`.
 - The manifest action does not declare `default_popup`; action clicks are handled by the service worker.
 - The manifest does not declare `host_permissions`, `content_scripts`, or `externally_connectable`.
 - Production source does not use `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, or `EventSource`.
@@ -111,3 +120,5 @@ Reviewed on 2026-06-07 for the current MVP implementation.
 - Scheduled cleanup is disabled by default and exits before tab query when disabled.
 - Archive deletion is covered by tests for group deletion, item deletion, and final-item deletion.
 - Restore-time archive removal is opt-in and covered by tests that keep failed restore records stored.
+- Archive storage uses a split-key design with a compact index and has
+  retention/pruning tests for long-running scheduled cleanup safety.

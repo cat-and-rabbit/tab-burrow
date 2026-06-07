@@ -68,12 +68,18 @@ Important points:
 - `chrome.storage.local` persists extension data locally.
 - `storage.local` is cleared when the extension is removed.
 - The documented storage limit is 10 MB unless `unlimitedStorage` is requested.
+- `unlimitedStorage` is a Chrome extension permission that raises the practical
+  local storage limit for extensions that need durable local data.
 
 Design implication:
 
 - Store compact archive metadata only.
 - Do not store page content.
-- Avoid `unlimitedStorage` for MVP unless real usage proves it is needed.
+- Request `unlimitedStorage` because the product is expected to accumulate
+  local archive history over months of use.
+- Do not use `unlimitedStorage` as the only scaling control; split archive
+  records by group key and add retention/pruning controls so writes remain
+  bounded.
 
 ## Chrome alarms API
 
