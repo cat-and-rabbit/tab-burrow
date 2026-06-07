@@ -77,6 +77,17 @@ Cases:
 - Deletes one archive item while preserving the group.
 - Deletes the group when its final item is removed.
 
+### Extension page navigation
+
+Mock `chrome.tabs` and `chrome.windows`.
+
+Cases:
+
+- Opening the Archive page activates an existing `archive.html` tab when one exists.
+- Opening the Options page activates an existing `options.html` tab when one exists.
+- Opening either page creates a new tab only when no matching extension page tab exists.
+- Existing tabs in another window trigger a window focus attempt when a window ID is available.
+
 ### Scheduled runner
 
 Cases:
@@ -108,6 +119,8 @@ Use a separate Chrome profile for manual testing.
 16. Disable discarded tab inclusion and confirm discarded tabs are skipped.
 17. Enable scheduled cleanup and confirm alarm setup.
 18. Disable scheduled cleanup and confirm alarm is cleared.
+19. Open Archive from the popup twice and confirm the existing Archive tab is activated instead of duplicating.
+20. Open Options from the popup twice and confirm the existing Options tab is activated instead of duplicating.
 
 ## Regression tests
 

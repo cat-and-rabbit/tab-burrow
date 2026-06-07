@@ -46,6 +46,7 @@ Current implementation status:
 - The archive page lists saved archive groups and can restore one item or a whole group.
 - The options page can save `staleThresholdHours`, `excludedDomains`, and scheduled cleanup settings.
 - Scheduled cleanup is opt-in and uses the same archive-before-close flow as manual cleanup.
+- Popup navigation reuses existing Archive and Options tabs instead of opening duplicates.
 
 ## Development
 

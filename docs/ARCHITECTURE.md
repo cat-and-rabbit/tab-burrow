@@ -48,6 +48,7 @@ Responsibilities:
 - Display candidates and skipped/protected tabs.
 - Let the user run "Archive and close".
 - Link to archive page and options page.
+- Open archive and options pages through a Chrome API wrapper that reuses an existing extension page tab when one is already open.
 
 ### Options page
 
@@ -68,6 +69,22 @@ Responsibilities:
 - Restore a single tab.
 - Restore all tabs in a group.
 - Delete archive records.
+
+## Extension page navigation
+
+Popup controls for bundled extension pages should avoid creating duplicate
+tabs. When opening `archive.html` or `options.html`, the UI should call a
+Chrome API wrapper rather than using a plain `target="_blank"` link.
+
+The wrapper should:
+
+- Resolve the bundled page URL with `chrome.runtime.getURL()`.
+- Query existing tabs for that URL.
+- Activate the first matching tab with `chrome.tabs.update(tabId, { active: true })`.
+- Focus the matching tab's window with `chrome.windows.update(windowId, { focused: true })` when a window ID is available.
+- Create a new tab only when no matching tab exists.
+
+Keep this wrapper separate from stale tab selection and archive/close logic.
 
 ## Suggested source layout
 

@@ -11,8 +11,11 @@ Reference:
 Important points:
 
 - `chrome.tabs.query({})` can retrieve all tabs.
+- `chrome.tabs.query({ url })` can locate existing bundled extension page tabs when the fully-qualified extension URL is known.
 - `tabs.Tab.lastAccessed` is available in Chrome 121+.
 - `lastAccessed` is the epoch-millisecond time when the tab was last active in its window.
+- `chrome.tabs.update(tabId, { active: true })` activates a tab, but does not focus its window.
+- `chrome.tabs.create({ url })` opens a bundled extension page when no matching tab exists.
 - `chrome.tabs.remove(tabIds)` closes one or more tabs.
 - Manifest V3 supports Promise-based Chrome APIs for many methods.
 
@@ -20,6 +23,37 @@ Design implication:
 
 - Use `lastAccessed` as the primary stale-tab timestamp.
 - If `lastAccessed` is missing, skip the tab in the MVP or use a clearly documented fallback in a later task.
+- Use tab query/update/create for popup navigation to avoid duplicate Archive and Options page tabs.
+
+## Chrome runtime API
+
+Reference:
+
+- https://developer.chrome.com/docs/extensions/reference/api/runtime
+
+Important points:
+
+- `chrome.runtime.getURL(path)` resolves a bundled extension resource path to a fully-qualified `chrome-extension://...` URL.
+- `chrome.runtime.openOptionsPage()` can open or focus the declared options page, but its exact behavior depends on the manifest options configuration and Chrome support.
+
+Design implication:
+
+- Use `chrome.runtime.getURL()` with the tabs API for consistent duplicate-tab prevention across both Options and Archive pages.
+
+## Chrome windows API
+
+Reference:
+
+- https://developer.chrome.com/docs/extensions/reference/api/windows
+
+Important points:
+
+- `chrome.windows.update(windowId, { focused: true })` can request focus for a browser window.
+- A tab can be active in an unfocused window, so window focus is separate from tab activation.
+
+Design implication:
+
+- When reusing an existing Archive or Options tab in another window, activate the tab and then request window focus.
 
 ## Chrome storage API
 

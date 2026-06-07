@@ -31,6 +31,7 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - User can delete archived records.
 - User can enable scheduled cleanup with a visible interval.
 - Pinned, active, audible, special-scheme, and incognito tabs are excluded by default.
+- Opening the Options or Archive page from the popup should reuse an already-open extension page tab and activate it instead of creating duplicate tabs.
 
 ### Should have
 
@@ -104,6 +105,19 @@ Acceptance criteria:
 - User can delete a single archived tab record.
 - User can delete an entire archive group.
 - Deleting archive records does not close or restore tabs.
+
+### Extension page navigation
+
+As a user, I want the popup's Options and Archive controls to take me to the
+existing extension page when it is already open, so that repeated clicks do not
+clutter the tab strip.
+
+Acceptance criteria:
+
+- If the Archive page is already open, the popup activates that tab instead of creating a new one.
+- If the Options page is already open, the popup activates that tab instead of creating a new one.
+- If the existing tab is in another normal window, the extension should focus that window when Chrome allows it.
+- If the page is not already open, the extension opens one new tab for that page.
 
 ### Scheduled cleanup
 

@@ -6,6 +6,7 @@ import {
   archiveTabs,
   runManualArchiveAndClose
 } from '../../chrome/manualCleanup';
+import { openExtensionPage, type ExtensionPageName } from '../../chrome/extensionPages';
 import { findStaleTabCandidates } from '../../core/staleTabs';
 import {
   summarizeScanResult,
@@ -28,6 +29,7 @@ const skippedReasons = ref<SkipReasonSummary[]>([]);
 const scanError = ref<string | undefined>();
 const archiveStatus = ref<string | undefined>();
 const archiveError = ref<string | undefined>();
+const navigationError = ref<string | undefined>();
 const currentSettings = ref<Settings | undefined>();
 const currentCandidates = ref<StaleCandidate[]>([]);
 
@@ -114,6 +116,19 @@ async function handleArchiveAndClose(): Promise<void> {
         : 'Archive failed before tabs could be closed.';
   } finally {
     isArchivingAndClosing.value = false;
+  }
+}
+
+async function handleOpenExtensionPage(pageName: ExtensionPageName): Promise<void> {
+  navigationError.value = undefined;
+
+  try {
+    await openExtensionPage(pageName);
+  } catch (error) {
+    navigationError.value =
+      error instanceof Error
+        ? error.message
+        : 'Unable to open extension page.';
   }
 }
 </script>
@@ -205,9 +220,24 @@ async function handleArchiveAndClose(): Promise<void> {
       </p>
 
       <nav class="actions" aria-label="Extension pages">
-        <a class="link-button" href="/archive.html" target="_blank" rel="noreferrer">Archive</a>
-        <a class="link-button" href="/options.html" target="_blank" rel="noreferrer">Options</a>
+        <button
+          class="link-button"
+          type="button"
+          @click="handleOpenExtensionPage('archive')"
+        >
+          Archive
+        </button>
+        <button
+          class="link-button"
+          type="button"
+          @click="handleOpenExtensionPage('options')"
+        >
+          Options
+        </button>
       </nav>
+      <p v-if="navigationError" class="error" role="alert">
+        {{ navigationError }}
+      </p>
     </section>
   </main>
 </template>
