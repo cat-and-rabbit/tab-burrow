@@ -81,6 +81,7 @@ Never reverse this order.
 - User can exclude domains.
 - User can delete archive data.
 - User can restore archived tabs.
+- User can opt in to removing successfully restored records from Archive.
 
 ## Known limitations
 
@@ -105,3 +106,4 @@ Reviewed on 2026-06-07 for the current MVP implementation.
 - Close-time safety revalidation is covered by tests that assert protected tabs are not removed after archive storage.
 - Scheduled cleanup is disabled by default and exits before tab query when disabled.
 - Archive deletion is covered by tests for group deletion, item deletion, and final-item deletion.
+- Restore-time archive removal is opt-in and covered by tests that keep failed restore records stored.

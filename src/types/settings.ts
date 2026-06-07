@@ -15,6 +15,7 @@ export interface Settings {
   maxTabsPerRun: number;
   archiveBeforeClose: true;
   includeDiscardedTabs: boolean;
+  deleteRestoredArchiveRecords: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -31,5 +32,6 @@ export const DEFAULT_SETTINGS: Settings = {
   keepLastNormalTabInWindow: true,
   maxTabsPerRun: 50,
   archiveBeforeClose: true,
-  includeDiscardedTabs: true
+  includeDiscardedTabs: true,
+  deleteRestoredArchiveRecords: false
 };

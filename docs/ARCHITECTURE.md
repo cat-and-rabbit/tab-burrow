@@ -59,6 +59,7 @@ Responsibilities:
 - Toggle scheduled cleanup.
 - Set schedule interval in user-visible hours.
 - Edit excluded domains.
+- Choose whether restored records are removed from Archive after successful restore.
 - Configure safety options.
 - Be declared as the manifest `options_page` so Chrome exposes it from standard extension Options entry points, including the extension action right-click menu.
 
@@ -71,6 +72,7 @@ Responsibilities:
 - Restore a single tab.
 - Restore all tabs in a group.
 - Keep the archive list visible after restore actions while showing an inline status message.
+- Remove successfully restored records from Archive when the user setting is enabled.
 - Delete archive records.
 
 ## Extension page navigation
@@ -241,6 +243,7 @@ Archive-first behavior is mandatory.
 - If tab close partly fails, preserve archive records and show a partial failure summary.
 - If restore fails for a tab, show the failed URL and keep the record.
 - After a restore succeeds or partly fails, refresh archive records in place and keep the Archive page on the list view.
+- By default, successful restores mark records with `restoredAt`. When `deleteRestoredArchiveRecords` is enabled, delete only the successfully restored records. Keep failed restore records in Archive.
 
 ## Archive deletion
 

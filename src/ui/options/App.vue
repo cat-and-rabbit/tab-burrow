@@ -17,6 +17,7 @@ const staleThresholdHours = ref('72');
 const scheduledCleanupEnabled = ref(false);
 const scheduleIntervalHours = ref('24');
 const includeDiscardedTabs = ref(true);
+const deleteRestoredArchiveRecords = ref(false);
 const excludedDomainsText = ref('');
 const settings = ref<Settings | undefined>();
 const statusMessage = ref<string | undefined>();
@@ -69,6 +70,7 @@ async function handleSubmit(): Promise<void> {
       scheduledCleanupEnabled: scheduledCleanupEnabled.value,
       schedulePeriodMinutes,
       includeDiscardedTabs: includeDiscardedTabs.value,
+      deleteRestoredArchiveRecords: deleteRestoredArchiveRecords.value,
       excludedDomains: normalizeExcludedDomains(
         excludedDomainsText.value.split('\n')
       )
@@ -91,6 +93,8 @@ function setFormValues(nextSettings: Settings): void {
     schedulePeriodMinutesToHours(nextSettings.schedulePeriodMinutes)
   );
   includeDiscardedTabs.value = nextSettings.includeDiscardedTabs;
+  deleteRestoredArchiveRecords.value =
+    nextSettings.deleteRestoredArchiveRecords;
   excludedDomainsText.value = nextSettings.excludedDomains.join('\n');
 }
 </script>
@@ -121,6 +125,11 @@ function setFormValues(nextSettings: Settings): void {
         <label class="check-field">
           <input v-model="includeDiscardedTabs" type="checkbox" />
           <span>Include discarded tabs</span>
+        </label>
+
+        <label class="check-field">
+          <input v-model="deleteRestoredArchiveRecords" type="checkbox" />
+          <span>Remove restored records from Archive</span>
         </label>
 
         <label class="field">

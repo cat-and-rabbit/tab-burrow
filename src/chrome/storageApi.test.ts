@@ -5,6 +5,7 @@ import {
   loadSettings,
   deleteArchiveGroup,
   deleteArchiveItem,
+  deleteArchiveItems,
   replaceArchiveGroup,
   saveArchiveGroup,
   saveLastRunSummary,
@@ -148,6 +149,27 @@ describe('archive storage adapter', () => {
       deleteArchiveItem('group-1', 'item-1', storage)
     ).resolves.toEqual([]);
     expect(storage.values[STORAGE_KEYS.archiveGroups]).toEqual([]);
+  });
+
+  it('deletes multiple archive items and keeps failed/remaining items', async () => {
+    const group = archiveGroup('group-1', ['item-1', 'item-2', 'item-3']);
+    const storage = new FakeStorage({
+      [STORAGE_KEYS.archiveGroups]: [group]
+    });
+
+    const result = await deleteArchiveItems(
+      'group-1',
+      ['item-1', 'item-3'],
+      storage
+    );
+
+    expect(result).toMatchObject([
+      {
+        id: 'group-1',
+        items: [{ id: 'item-2' }]
+      }
+    ]);
+    expect(storage.values[STORAGE_KEYS.archiveGroups]).toEqual(result);
   });
 });
 

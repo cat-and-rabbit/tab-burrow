@@ -18,6 +18,7 @@ export interface Settings {
   maxTabsPerRun: number;
   archiveBeforeClose: true;
   includeDiscardedTabs: boolean;
+  deleteRestoredArchiveRecords: boolean;
 }
 ```
 
@@ -43,11 +44,17 @@ export const DEFAULT_SETTINGS: Settings = {
   maxTabsPerRun: 50,
   archiveBeforeClose: true,
   includeDiscardedTabs: true,
+  deleteRestoredArchiveRecords: false,
 };
 ```
 
 The default scheduled cleanup interval is stored as `1440` minutes and shown to
 users as `24` hours.
+
+`deleteRestoredArchiveRecords` controls Archive restore behavior. When false,
+successful restores mark records with `restoredAt` and keep them visible. When
+true, successful restores remove those archive records instead. Failed restore
+records must remain stored either way.
 
 ## Normalized tab
 

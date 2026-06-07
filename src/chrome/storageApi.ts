@@ -100,13 +100,22 @@ export async function deleteArchiveItem(
   itemId: string,
   storageArea = getLocalStorageArea()
 ): Promise<ArchiveGroup[]> {
+  return deleteArchiveItems(groupId, [itemId], storageArea);
+}
+
+export async function deleteArchiveItems(
+  groupId: string,
+  itemIds: readonly string[],
+  storageArea = getLocalStorageArea()
+): Promise<ArchiveGroup[]> {
   const archiveGroups = await loadArchiveGroups(storageArea);
+  const itemIdSet = new Set(itemIds);
   const nextArchiveGroups = archiveGroups
     .map((archiveGroup) =>
       archiveGroup.id === groupId
         ? {
             ...archiveGroup,
-            items: archiveGroup.items.filter((item) => item.id !== itemId)
+            items: archiveGroup.items.filter((item) => !itemIdSet.has(item.id))
           }
         : archiveGroup
     )

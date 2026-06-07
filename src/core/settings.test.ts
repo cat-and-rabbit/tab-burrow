@@ -29,7 +29,8 @@ describe('DEFAULT_SETTINGS', () => {
       keepLastNormalTabInWindow: true,
       maxTabsPerRun: 50,
       archiveBeforeClose: true,
-      includeDiscardedTabs: true
+      includeDiscardedTabs: true,
+      deleteRestoredArchiveRecords: false
     });
   });
 
@@ -94,7 +95,8 @@ describe('settings validation helpers', () => {
       schedulePeriodMinutes: -1,
       excludedDomains: [' News.YCombinator.com '],
       allowedSchemes: ['https:', 'file:'],
-      maxTabsPerRun: 10
+      maxTabsPerRun: 10,
+      deleteRestoredArchiveRecords: true
     });
 
     expect(settings).toEqual({
@@ -104,7 +106,8 @@ describe('settings validation helpers', () => {
       schedulePeriodMinutes: DEFAULT_SETTINGS.schedulePeriodMinutes,
       allowedSchemes: ['https:'],
       excludedDomains: ['news.ycombinator.com'],
-      maxTabsPerRun: 10
+      maxTabsPerRun: 10,
+      deleteRestoredArchiveRecords: true
     });
   });
 

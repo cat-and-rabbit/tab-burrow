@@ -219,3 +219,26 @@ Acceptance criteria:
 - Archive-before-close ordering and close-time revalidation are preserved.
 - The manifest action has no `default_popup`.
 - TypeScript typecheck and unit tests pass.
+
+## Task 15: Add optional restore-time archive removal
+
+Prompt for Codex:
+
+```text
+Add an option that removes archive records after they are successfully restored.
+Keep the default behavior unchanged: restored records should remain visible with
+restoredAt unless the user enables the option. Add the setting to the Options
+page, apply it from the Archive page restore actions, delete only successful
+restore records, keep failed restore records stored, and remove an archive group
+when its final item is restored and deleted. Update docs and tests.
+```
+
+Acceptance criteria:
+
+- `deleteRestoredArchiveRecords` defaults to false.
+- Options exposes a checkbox for removing restored records from Archive.
+- Restoring one item deletes that item only when the option is enabled.
+- Restoring a group deletes only successfully restored items when the option is enabled.
+- Failed restore records remain stored.
+- Default restore still marks records with `restoredAt`.
+- TypeScript typecheck and unit tests pass.

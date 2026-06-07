@@ -50,6 +50,40 @@ describe('restoreArchiveItem', () => {
     ]);
     expect(savedGroups(storage)).toEqual([group]);
   });
+
+  it('deletes a restored item when requested', async () => {
+    const storage = new FakeStorage([archiveGroup('group-1', ['item-1', 'item-2'])]);
+    const tabsApi = new FakeTabsCreateApi();
+    const result = await restoreArchiveItem('group-1', 'item-1', {
+      restoredAt: RESTORED_AT,
+      storageArea: storage,
+      tabsApi,
+      deleteRestoredArchiveRecords: true
+    });
+
+    expect(result.restoredItemIds).toEqual(['item-1']);
+    expect(savedGroups(storage)).toMatchObject([
+      {
+        id: 'group-1',
+        items: [{ id: 'item-2' }]
+      }
+    ]);
+    expect(savedGroups(storage)[0]?.items[0]).not.toHaveProperty('restoredAt');
+  });
+
+  it('removes the archive group when its final restored item is deleted', async () => {
+    const storage = new FakeStorage([archiveGroup('group-1', ['item-1'])]);
+    const tabsApi = new FakeTabsCreateApi();
+    const result = await restoreArchiveItem('group-1', 'item-1', {
+      restoredAt: RESTORED_AT,
+      storageArea: storage,
+      tabsApi,
+      deleteRestoredArchiveRecords: true
+    });
+
+    expect(result.restoredItemIds).toEqual(['item-1']);
+    expect(savedGroups(storage)).toEqual([]);
+  });
 });
 
 describe('restoreArchiveGroup', () => {
@@ -96,6 +130,35 @@ describe('restoreArchiveGroup', () => {
     expect(items?.[0]).toMatchObject({ id: 'item-1', restoredAt: RESTORED_AT });
     expect(items?.[1]).toMatchObject({ id: 'item-2' });
     expect(items?.[1]).not.toHaveProperty('restoredAt');
+  });
+
+  it('deletes only successfully restored group items when requested', async () => {
+    const storage = new FakeStorage([archiveGroup('group-1', ['item-1', 'item-2'])]);
+    const tabsApi = new FakeTabsCreateApi(
+      new Map([['https://example.com/item-2', new Error('Cannot open URL')]])
+    );
+    const result = await restoreArchiveGroup('group-1', {
+      restoredAt: RESTORED_AT,
+      storageArea: storage,
+      tabsApi,
+      deleteRestoredArchiveRecords: true
+    });
+
+    expect(result.restoredItemIds).toEqual(['item-1']);
+    expect(result.failed).toEqual([
+      {
+        itemId: 'item-2',
+        url: 'https://example.com/item-2',
+        message: 'Cannot open URL'
+      }
+    ]);
+    expect(savedGroups(storage)).toMatchObject([
+      {
+        id: 'group-1',
+        items: [{ id: 'item-2' }]
+      }
+    ]);
+    expect(savedGroups(storage)[0]?.items[0]).not.toHaveProperty('restoredAt');
   });
 });
 

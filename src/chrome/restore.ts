@@ -1,6 +1,10 @@
 import type { ArchiveGroup, ArchiveItem } from '../types';
 import type { ExtensionStorageArea } from './storageApi';
-import { loadArchiveGroups, replaceArchiveGroup } from './storageApi';
+import {
+  deleteArchiveItems,
+  loadArchiveGroups,
+  replaceArchiveGroup
+} from './storageApi';
 
 export interface TabsCreateApi {
   create(createProperties: { url: string }): Promise<unknown>;
@@ -18,25 +22,24 @@ export interface RestoreResult {
   failed: RestoreAttemptFailure[];
 }
 
+export interface RestoreArchiveOptions {
+  restoredAt?: number;
+  storageArea?: ExtensionStorageArea;
+  tabsApi?: TabsCreateApi;
+  deleteRestoredArchiveRecords?: boolean;
+}
+
 export async function restoreArchiveItem(
   groupId: string,
   itemId: string,
-  options: {
-    restoredAt?: number;
-    storageArea?: ExtensionStorageArea;
-    tabsApi?: TabsCreateApi;
-  } = {}
+  options: RestoreArchiveOptions = {}
 ): Promise<RestoreResult> {
   return restoreArchiveItems(groupId, [itemId], options);
 }
 
 export async function restoreArchiveGroup(
   groupId: string,
-  options: {
-    restoredAt?: number;
-    storageArea?: ExtensionStorageArea;
-    tabsApi?: TabsCreateApi;
-  } = {}
+  options: RestoreArchiveOptions = {}
 ): Promise<RestoreResult> {
   const group = await findArchiveGroup(groupId, options.storageArea);
 
@@ -50,11 +53,7 @@ export async function restoreArchiveGroup(
 export async function restoreArchiveItems(
   groupId: string,
   itemIds: readonly string[],
-  options: {
-    restoredAt?: number;
-    storageArea?: ExtensionStorageArea;
-    tabsApi?: TabsCreateApi;
-  } = {}
+  options: RestoreArchiveOptions = {}
 ): Promise<RestoreResult> {
   const group = await findArchiveGroup(groupId, options.storageArea);
   const itemIdSet = new Set(itemIds);
@@ -81,21 +80,72 @@ export async function restoreArchiveItems(
     }
   }
 
-  const updatedGroup: ArchiveGroup = {
-    ...group,
-    items: group.items.map((item) =>
-      restoredItemIds.includes(item.id) ? { ...item, restoredAt } : item
-    )
-  };
-
   if (restoredItemIds.length > 0) {
+    if (options.deleteRestoredArchiveRecords === true) {
+      const archiveGroups = await deleteArchiveItems(
+        groupId,
+        restoredItemIds,
+        options.storageArea
+      );
+      const remainingGroup = archiveGroups.find(
+        (archiveGroup) => archiveGroup.id === groupId
+      );
+
+      return {
+        group:
+          remainingGroup ??
+          removeArchiveItemsFromGroup(group, restoredItemIds),
+        restoredItemIds,
+        failed
+      };
+    }
+
+    const updatedGroup = markArchiveItemsRestored(
+      group,
+      restoredItemIds,
+      restoredAt
+    );
+
     await replaceArchiveGroup(updatedGroup, options.storageArea);
+
+    return {
+      group: updatedGroup,
+      restoredItemIds,
+      failed
+    };
   }
 
   return {
-    group: restoredItemIds.length > 0 ? updatedGroup : group,
+    group,
     restoredItemIds,
     failed
+  };
+}
+
+function markArchiveItemsRestored(
+  group: ArchiveGroup,
+  restoredItemIds: readonly string[],
+  restoredAt: number
+): ArchiveGroup {
+  const restoredItemIdSet = new Set(restoredItemIds);
+
+  return {
+    ...group,
+    items: group.items.map((item) =>
+      restoredItemIdSet.has(item.id) ? { ...item, restoredAt } : item
+    )
+  };
+}
+
+function removeArchiveItemsFromGroup(
+  group: ArchiveGroup,
+  restoredItemIds: readonly string[]
+): ArchiveGroup {
+  const restoredItemIdSet = new Set(restoredItemIds);
+
+  return {
+    ...group,
+    items: group.items.filter((item) => !restoredItemIdSet.has(item.id))
   };
 }
 

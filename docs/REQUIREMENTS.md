@@ -29,6 +29,7 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - User can restore individual archived tabs.
 - User can restore an entire archive group.
 - User can delete archived records.
+- User can choose whether successfully restored records are removed from Archive.
 - User can enable scheduled cleanup with a visible interval.
 - Pinned, active, audible, special-scheme, and incognito tabs are excluded by default.
 - Opening the Archive page after action cleanup should reuse an already-open Archive tab and activate it instead of creating duplicate tabs.
@@ -98,7 +99,8 @@ Acceptance criteria:
 
 - User can restore one tab.
 - User can restore all tabs in a group.
-- Restored records remain visible unless the user deletes them or a later setting says to remove restored records.
+- Restored records remain visible unless the user deletes them or enables the setting to remove restored records from Archive.
+- When the remove-restored-records setting is enabled, only successfully restored records are removed; failed restore records remain in Archive.
 - After a restore action, the Archive page keeps showing the archive list and reports the restore result inline.
 
 ### Archive deletion
@@ -156,3 +158,4 @@ Recommended initial defaults:
 - maxTabsPerRun: 50
 - archiveBeforeClose: true
 - includeDiscardedTabs: true
+- deleteRestoredArchiveRecords: false

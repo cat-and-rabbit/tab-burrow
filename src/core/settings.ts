@@ -116,6 +116,10 @@ export function mergeSettingsWithDefaults(stored: unknown): Settings {
     includeDiscardedTabs: booleanOrDefault(
       stored.includeDiscardedTabs,
       DEFAULT_SETTINGS.includeDiscardedTabs
+    ),
+    deleteRestoredArchiveRecords: booleanOrDefault(
+      stored.deleteRestoredArchiveRecords,
+      DEFAULT_SETTINGS.deleteRestoredArchiveRecords
     )
   };
 }

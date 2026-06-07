@@ -53,6 +53,7 @@ Cases:
 - Rejects invalid stale threshold.
 - Rejects invalid schedule interval hours.
 - Converts schedule interval hours to alarm minutes.
+- Merges `deleteRestoredArchiveRecords` and defaults it to false.
 
 ## Integration-style tests with mocks
 
@@ -81,6 +82,19 @@ Cases:
 - Deletes an archive group.
 - Deletes one archive item while preserving the group.
 - Deletes the group when its final item is removed.
+
+### Restore
+
+Mock `chrome.tabs.create` and `chrome.storage.local`.
+
+Cases:
+
+- Restores one item and marks it with `restoredAt` by default.
+- Restores a group and marks successful items with `restoredAt` by default.
+- Deletes successfully restored item records when `deleteRestoredArchiveRecords` is enabled.
+- Deletes only successful records when a group restore partly fails.
+- Removes a group when every item in it is restored and deleted.
+- Keeps failed restore records stored.
 
 ### Extension page navigation
 
@@ -121,15 +135,18 @@ Use a separate Chrome profile for manual testing.
 13. Confirm the archive list stays visible and the restored item shows restored state.
 14. Restore a group.
 15. Confirm the archive list stays visible and restore status is shown inline.
-16. Delete one archive item.
-17. Delete one archive group.
-18. Add excluded domain and confirm it is skipped.
-19. Disable discarded tab inclusion and confirm discarded tabs are skipped.
-20. Set a scheduled cleanup interval in hours, enable scheduled cleanup, and confirm alarm setup.
-21. Disable scheduled cleanup and confirm alarm is cleared.
-22. Left-click the extension action twice and confirm the existing Archive tab is activated instead of duplicating.
-23. Confirm left-click does not open a popup UI.
-24. Right-click the extension action and choose Options, then confirm `options.html` opens.
+16. Enable "Remove restored records from Archive" in Options.
+17. Restore one tab and confirm the restored record is removed from Archive.
+18. Restore a group and confirm successful records are removed from Archive.
+19. Delete one archive item.
+20. Delete one archive group.
+21. Add excluded domain and confirm it is skipped.
+22. Disable discarded tab inclusion and confirm discarded tabs are skipped.
+23. Set a scheduled cleanup interval in hours, enable scheduled cleanup, and confirm alarm setup.
+24. Disable scheduled cleanup and confirm alarm is cleared.
+25. Left-click the extension action twice and confirm the existing Archive tab is activated instead of duplicating.
+26. Confirm left-click does not open a popup UI.
+27. Right-click the extension action and choose Options, then confirm `options.html` opens.
 
 ## Regression tests
 

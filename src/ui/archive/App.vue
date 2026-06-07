@@ -3,20 +3,27 @@ import { onMounted, ref } from 'vue';
 import {
   deleteArchiveGroup,
   deleteArchiveItem,
+  loadSettings,
   loadArchiveGroups
 } from '../../chrome/storageApi';
 import { restoreArchiveGroup, restoreArchiveItem } from '../../chrome/restore';
-import type { ArchiveGroup } from '../../types';
+import type { ArchiveGroup, Settings } from '../../types';
 
 const isLoading = ref(true);
 const isRestoring = ref(false);
 const archiveGroups = ref<ArchiveGroup[]>([]);
+const settings = ref<Settings | undefined>();
 const errorMessage = ref<string | undefined>();
 const statusMessage = ref<string | undefined>();
 
 onMounted(async () => {
   try {
-    archiveGroups.value = await loadArchiveGroups();
+    const [loadedArchiveGroups, loadedSettings] = await Promise.all([
+      loadArchiveGroups(),
+      loadSettings()
+    ]);
+    archiveGroups.value = loadedArchiveGroups;
+    settings.value = loadedSettings;
   } catch (error) {
     errorMessage.value =
       error instanceof Error ? error.message : 'Unable to load archive.';
@@ -38,11 +45,16 @@ async function handleRestoreItem(groupId: string, itemId: string): Promise<void>
   isRestoring.value = true;
 
   try {
-    const result = await restoreArchiveItem(groupId, itemId);
+    const shouldDeleteRestoredRecords =
+      settings.value?.deleteRestoredArchiveRecords ?? false;
+    const result = await restoreArchiveItem(groupId, itemId, {
+      deleteRestoredArchiveRecords: shouldDeleteRestoredRecords
+    });
     await refreshArchiveGroups();
     statusMessage.value = buildRestoreStatus(
       result.restoredItemIds.length,
-      result.failed.length
+      result.failed.length,
+      shouldDeleteRestoredRecords
     );
   } catch (error) {
     errorMessage.value =
@@ -58,11 +70,16 @@ async function handleRestoreGroup(groupId: string): Promise<void> {
   isRestoring.value = true;
 
   try {
-    const result = await restoreArchiveGroup(groupId);
+    const shouldDeleteRestoredRecords =
+      settings.value?.deleteRestoredArchiveRecords ?? false;
+    const result = await restoreArchiveGroup(groupId, {
+      deleteRestoredArchiveRecords: shouldDeleteRestoredRecords
+    });
     await refreshArchiveGroups();
     statusMessage.value = buildRestoreStatus(
       result.restoredItemIds.length,
-      result.failed.length
+      result.failed.length,
+      shouldDeleteRestoredRecords
     );
   } catch (error) {
     errorMessage.value =
@@ -112,12 +129,20 @@ async function refreshArchiveGroups(): Promise<void> {
   archiveGroups.value = await loadArchiveGroups();
 }
 
-function buildRestoreStatus(restoredCount: number, failedCount: number): string {
+function buildRestoreStatus(
+  restoredCount: number,
+  failedCount: number,
+  deletedRestoredRecords: boolean
+): string {
+  const restoredMessage = deletedRestoredRecords
+    ? `Restored ${restoredCount} tabs and removed them from archive.`
+    : `Restored ${restoredCount} tabs.`;
+
   if (failedCount === 0) {
-    return `Restored ${restoredCount} tabs.`;
+    return restoredMessage;
   }
 
-  return `Restored ${restoredCount} tabs; ${failedCount} failed.`;
+  return `${restoredMessage} ${failedCount} failed.`;
 }
 </script>
 

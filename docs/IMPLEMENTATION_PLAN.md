@@ -160,6 +160,30 @@ Done when:
 - Settings persist and affect popup preview.
 - Chrome exposes the Options page through the manifest-declared Options entry rather than a popup button.
 
+## Plan update: Optional restore-time archive removal
+
+Date: 2026-06-07
+
+Goal: Let users choose whether records disappear from Archive after a
+successful restore while keeping the default restore history behavior.
+
+Tasks:
+
+- Add `deleteRestoredArchiveRecords` to settings with a default of `false`.
+- Add an Options page checkbox for the setting.
+- Update restore logic so successful records are deleted when the setting is
+  enabled and failed restore records remain stored.
+- Remove the whole archive group when every item in the group is restored and
+  deleted.
+- Update requirements, architecture, data model, test plan, security/privacy
+  notes, and tests.
+
+Done when:
+
+- Default restore still marks records with `restoredAt`.
+- Enabling the setting removes only successfully restored records from Archive.
+- Typecheck and unit tests pass.
+
 ## Plan update: Options access through Chrome
 
 Date: 2026-06-07
