@@ -143,6 +143,7 @@ Tasks:
 - Add onboarding copy.
 - Add empty states.
 - Add error messages.
+- Keep archive restore feedback inline so the Archive page remains on the saved-tabs list after restore.
 - Add import/export JSON if needed.
 - Add README usage guide.
 - Prepare Chrome Web Store privacy disclosure draft if publishing.

@@ -133,10 +133,16 @@ function buildRestoreStatus(restoredCount: number, failedCount: number): string 
       <p v-if="statusMessage" class="success" role="status">
         {{ statusMessage }}
       </p>
-      <p v-else-if="archiveGroups.length === 0" class="empty">
+      <p
+        v-if="!isLoading && !errorMessage && archiveGroups.length === 0"
+        class="empty"
+      >
         No archived tabs yet.
       </p>
-      <ol v-else class="archive-group-list">
+      <ol
+        v-if="!isLoading && !errorMessage && archiveGroups.length > 0"
+        class="archive-group-list"
+      >
         <li v-for="group in archiveGroups" :key="group.id" class="archive-group">
           <div class="archive-group-header">
             <div>

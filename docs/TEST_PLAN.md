@@ -112,15 +112,17 @@ Use a separate Chrome profile for manual testing.
 9. Confirm archived tabs closed.
 10. Open archive page.
 11. Restore one tab.
-12. Restore a group.
-13. Delete one archive item.
-14. Delete one archive group.
-15. Add excluded domain and confirm it is skipped.
-16. Disable discarded tab inclusion and confirm discarded tabs are skipped.
-17. Enable scheduled cleanup and confirm alarm setup.
-18. Disable scheduled cleanup and confirm alarm is cleared.
-19. Open Archive from the popup twice and confirm the existing Archive tab is activated instead of duplicating.
-20. Open Options from the popup twice and confirm the existing Options tab is activated instead of duplicating.
+12. Confirm the archive list stays visible and the restored item shows restored state.
+13. Restore a group.
+14. Confirm the archive list stays visible and restore status is shown inline.
+15. Delete one archive item.
+16. Delete one archive group.
+17. Add excluded domain and confirm it is skipped.
+18. Disable discarded tab inclusion and confirm discarded tabs are skipped.
+19. Enable scheduled cleanup and confirm alarm setup.
+20. Disable scheduled cleanup and confirm alarm is cleared.
+21. Open Archive from the popup twice and confirm the existing Archive tab is activated instead of duplicating.
+22. Open Options from the popup twice and confirm the existing Options tab is activated instead of duplicating.
 
 ## Regression tests
 

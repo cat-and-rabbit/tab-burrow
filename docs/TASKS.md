@@ -176,3 +176,19 @@ Acceptance criteria:
 - A new tab is created only when no matching extension page tab exists.
 - Existing tabs in other windows request window focus.
 - Unit tests cover existing-tab and new-tab behavior.
+
+## Task 13: Keep Archive list visible after restore
+
+Prompt for Codex:
+
+```text
+Update the Archive page restore UX so restoring one tab or a whole group shows an inline status message without replacing the saved-tabs list. Refresh restored state in place, keep restored archive records visible, and avoid navigating to a success-only screen after restore.
+```
+
+Acceptance criteria:
+
+- Restoring one archive item keeps the archive group list visible.
+- Restoring a whole archive group keeps the archive group list visible.
+- Restore success or partial failure is shown as an inline status message.
+- Restored records remain visible with their restored state.
+- TypeScript typecheck and unit tests pass.

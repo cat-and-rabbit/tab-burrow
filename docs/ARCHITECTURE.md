@@ -68,6 +68,7 @@ Responsibilities:
 - Search/filter archive records later.
 - Restore a single tab.
 - Restore all tabs in a group.
+- Keep the archive list visible after restore actions while showing an inline status message.
 - Delete archive records.
 
 ## Extension page navigation
@@ -234,6 +235,7 @@ Archive-first behavior is mandatory.
 - If safety revalidation fails, do not close tabs and record the attempted tab IDs as failures.
 - If tab close partly fails, preserve archive records and show a partial failure summary.
 - If restore fails for a tab, show the failed URL and keep the record.
+- After a restore succeeds or partly fails, refresh archive records in place and keep the Archive page on the list view.
 
 ## Archive deletion
 

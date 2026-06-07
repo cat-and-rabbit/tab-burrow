@@ -94,6 +94,7 @@ Acceptance criteria:
 - User can restore one tab.
 - User can restore all tabs in a group.
 - Restored records remain visible unless the user deletes them or a later setting says to remove restored records.
+- After a restore action, the Archive page keeps showing the archive list and reports the restore result inline.
 
 ### Archive deletion
 
