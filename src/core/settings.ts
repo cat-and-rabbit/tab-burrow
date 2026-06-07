@@ -25,6 +25,18 @@ export function isValidSchedulePeriodMinutes(value: unknown): value is number {
   return isPositiveFiniteNumber(value);
 }
 
+export function isValidScheduleIntervalHours(value: unknown): value is number {
+  return Number.isInteger(value) && isPositiveFiniteNumber(value);
+}
+
+export function scheduleIntervalHoursToMinutes(hours: number): number {
+  return hours * 60;
+}
+
+export function schedulePeriodMinutesToHours(minutes: number): number {
+  return minutes / 60;
+}
+
 export function isValidMaxTabsPerRun(value: unknown): value is number {
   return Number.isInteger(value) && isPositiveFiniteNumber(value);
 }

@@ -128,7 +128,7 @@ Tasks:
 - Edit stale threshold.
 - Edit excluded domains.
 - Toggle scheduled cleanup.
-- Edit schedule interval.
+- Edit schedule interval in user-visible hours.
 - Toggle safety exclusions where appropriate.
 - Validate values.
 
@@ -173,6 +173,25 @@ Done when:
 
 - Scheduled cleanup runs only when enabled.
 - It follows the same safety rules as manual cleanup.
+
+## Plan update: Schedule interval uses hours in UI
+
+Date: 2026-06-07
+
+Goal: Keep stale threshold and scheduled cleanup interval units consistent in
+the Options UI.
+
+Tasks:
+
+- Change the Options page schedule interval label and input to hours.
+- Convert the hour value to internal alarm minutes when saving settings.
+- Keep `schedulePeriodMinutes` as the stored setting for alarm compatibility.
+- Update requirements, data model, task planning, test plan, and tests.
+
+Done when:
+
+- Users edit scheduled cleanup cadence in hours.
+- The alarm still receives minute-based `delayInMinutes` and `periodInMinutes`.
 
 ## Phase 8: Polish and release preparation
 

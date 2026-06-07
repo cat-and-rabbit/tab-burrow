@@ -51,7 +51,8 @@ Cases:
 - Loads defaults when no storage exists.
 - Merges stored partial settings with defaults.
 - Rejects invalid stale threshold.
-- Rejects invalid schedule interval.
+- Rejects invalid schedule interval hours.
+- Converts schedule interval hours to alarm minutes.
 
 ## Integration-style tests with mocks
 
@@ -121,7 +122,7 @@ Use a separate Chrome profile for manual testing.
 17. Delete one archive group.
 18. Add excluded domain and confirm it is skipped.
 19. Disable discarded tab inclusion and confirm discarded tabs are skipped.
-20. Enable scheduled cleanup and confirm alarm setup.
+20. Set a scheduled cleanup interval in hours, enable scheduled cleanup, and confirm alarm setup.
 21. Disable scheduled cleanup and confirm alarm is cleared.
 22. Open Archive from the popup twice and confirm the existing Archive tab is activated instead of duplicating.
 23. Confirm the popup does not show an Options button.

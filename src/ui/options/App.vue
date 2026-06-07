@@ -2,9 +2,12 @@
 import { onMounted, ref } from 'vue';
 import { loadSettings, saveSettings } from '../../chrome/storageApi';
 import {
+  isValidScheduleIntervalHours,
   isValidSchedulePeriodMinutes,
   isValidStaleThresholdHours,
-  normalizeExcludedDomains
+  normalizeExcludedDomains,
+  scheduleIntervalHoursToMinutes,
+  schedulePeriodMinutesToHours
 } from '../../core/settings';
 import type { Settings } from '../../types';
 
@@ -12,7 +15,7 @@ const isLoading = ref(true);
 const isSaving = ref(false);
 const staleThresholdHours = ref('72');
 const scheduledCleanupEnabled = ref(false);
-const schedulePeriodMinutes = ref('1440');
+const scheduleIntervalHours = ref('24');
 const includeDiscardedTabs = ref(true);
 const excludedDomainsText = ref('');
 const settings = ref<Settings | undefined>();
@@ -45,8 +48,15 @@ async function handleSubmit(): Promise<void> {
     return;
   }
 
-  const schedulePeriod = Number(schedulePeriodMinutes.value);
-  if (!isValidSchedulePeriodMinutes(schedulePeriod)) {
+  const scheduleInterval = Number(scheduleIntervalHours.value);
+  if (!isValidScheduleIntervalHours(scheduleInterval)) {
+    errorMessage.value = 'Schedule interval must be a whole number of hours.';
+    return;
+  }
+
+  const schedulePeriodMinutes =
+    scheduleIntervalHoursToMinutes(scheduleInterval);
+  if (!isValidSchedulePeriodMinutes(schedulePeriodMinutes)) {
     errorMessage.value = 'Schedule interval must be greater than 0.';
     return;
   }
@@ -57,7 +67,7 @@ async function handleSubmit(): Promise<void> {
       ...settings.value,
       staleThresholdHours: threshold,
       scheduledCleanupEnabled: scheduledCleanupEnabled.value,
-      schedulePeriodMinutes: schedulePeriod,
+      schedulePeriodMinutes,
       includeDiscardedTabs: includeDiscardedTabs.value,
       excludedDomains: normalizeExcludedDomains(
         excludedDomainsText.value.split('\n')
@@ -77,7 +87,9 @@ function setFormValues(nextSettings: Settings): void {
   settings.value = nextSettings;
   staleThresholdHours.value = String(nextSettings.staleThresholdHours);
   scheduledCleanupEnabled.value = nextSettings.scheduledCleanupEnabled;
-  schedulePeriodMinutes.value = String(nextSettings.schedulePeriodMinutes);
+  scheduleIntervalHours.value = String(
+    schedulePeriodMinutesToHours(nextSettings.schedulePeriodMinutes)
+  );
   includeDiscardedTabs.value = nextSettings.includeDiscardedTabs;
   excludedDomainsText.value = nextSettings.excludedDomains.join('\n');
 }
@@ -112,9 +124,9 @@ function setFormValues(nextSettings: Settings): void {
         </label>
 
         <label class="field">
-          <span>Schedule interval minutes</span>
+          <span>Schedule interval hours</span>
           <input
-            v-model="schedulePeriodMinutes"
+            v-model="scheduleIntervalHours"
             min="1"
             step="1"
             type="number"

@@ -134,13 +134,14 @@ Acceptance criteria:
 Prompt for Codex:
 
 ```text
-Implement opt-in scheduled cleanup using chrome.alarms. Add settings for scheduledCleanupEnabled and schedulePeriodMinutes. Scheduled cleanup must use the same candidate selection and archive-before-close flow as manual cleanup, respect maxTabsPerRun, and write a last run summary.
+Implement opt-in scheduled cleanup using chrome.alarms. Add settings for scheduledCleanupEnabled and schedulePeriodMinutes. The Options UI should display and edit the schedule interval in hours, then store minute values for chrome.alarms. Scheduled cleanup must use the same candidate selection and archive-before-close flow as manual cleanup, respect maxTabsPerRun, and write a last run summary.
 ```
 
 Acceptance criteria:
 
 - No alarm runs unless enabled.
 - Alarm is created/cleared when settings change.
+- User edits the schedule interval in hours.
 - Scheduled cleanup respects all safety exclusions.
 
 ## Task 11: Add safety and privacy review

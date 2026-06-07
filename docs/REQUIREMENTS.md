@@ -131,7 +131,7 @@ Acceptance criteria:
 
 - Scheduled cleanup is disabled by default.
 - User explicitly enables it.
-- Schedule uses a user-visible interval.
+- Schedule uses a user-visible interval in hours, matching the stale threshold unit.
 - Scheduled run should not close tabs without archiving first.
 - Scheduled run should respect the same exclusions as manual cleanup.
 
@@ -143,6 +143,7 @@ Recommended initial defaults:
 - manualPreviewRequired: true
 - scheduledCleanupEnabled: false
 - schedulePeriodMinutes: 1440
+- user-visible schedule interval: 24 hours
 - excludePinned: true
 - excludeActive: true
 - excludeAudible: true

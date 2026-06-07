@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   isAllowedScheme,
   isValidMaxTabsPerRun,
+  isValidScheduleIntervalHours,
   isValidSchedulePeriodMinutes,
   isValidStaleThresholdHours,
   mergeSettingsWithDefaults,
   normalizeAllowedSchemes,
-  normalizeExcludedDomains
+  normalizeExcludedDomains,
+  scheduleIntervalHoursToMinutes,
+  schedulePeriodMinutesToHours
 } from './settings';
 import { DEFAULT_SETTINGS, STORAGE_KEYS, type ArchiveGroup } from '../types';
 
@@ -56,12 +59,19 @@ describe('settings validation helpers', () => {
 
   it('validates numeric settings without accepting unsafe values', () => {
     expect(isValidStaleThresholdHours(72)).toBe(true);
+    expect(isValidScheduleIntervalHours(24)).toBe(true);
     expect(isValidSchedulePeriodMinutes(1440)).toBe(true);
     expect(isValidMaxTabsPerRun(50)).toBe(true);
 
     expect(isValidStaleThresholdHours(0)).toBe(false);
+    expect(isValidScheduleIntervalHours(1.5)).toBe(false);
     expect(isValidSchedulePeriodMinutes(Number.NaN)).toBe(false);
     expect(isValidMaxTabsPerRun(1.5)).toBe(false);
+  });
+
+  it('converts schedule hours for internal alarm minutes', () => {
+    expect(scheduleIntervalHoursToMinutes(24)).toBe(1440);
+    expect(schedulePeriodMinutesToHours(1440)).toBe(24);
   });
 
   it('normalizes domain exclusions', () => {

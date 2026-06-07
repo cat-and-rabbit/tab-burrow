@@ -56,7 +56,7 @@ Responsibilities:
 
 - Edit stale threshold.
 - Toggle scheduled cleanup.
-- Set schedule interval.
+- Set schedule interval in user-visible hours.
 - Edit excluded domains.
 - Configure safety options.
 - Be declared as the manifest `options_page` so Chrome exposes it from standard extension Options entry points, including the extension action right-click menu.

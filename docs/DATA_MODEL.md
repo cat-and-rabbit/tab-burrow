@@ -21,6 +21,10 @@ export interface Settings {
 }
 ```
 
+`schedulePeriodMinutes` is stored in minutes because `chrome.alarms` accepts
+minute intervals. User-facing controls should display and edit this value in
+whole hours.
+
 Recommended default:
 
 ```ts
@@ -41,6 +45,9 @@ export const DEFAULT_SETTINGS: Settings = {
   includeDiscardedTabs: true,
 };
 ```
+
+The default scheduled cleanup interval is stored as `1440` minutes and shown to
+users as `24` hours.
 
 ## Normalized tab
 
