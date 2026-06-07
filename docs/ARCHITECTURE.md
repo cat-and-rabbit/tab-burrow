@@ -122,7 +122,9 @@ User clicks Archive and close
   ↓
 Write ArchiveGroup to chrome.storage.local
   ↓
-Close archived tab IDs with chrome.tabs.remove()
+Re-query tabs and re-run candidate selection for archived tab IDs
+  ↓
+Close only still-safe archived tab IDs with chrome.tabs.remove()
   ↓
 Show result summary
 ```
@@ -186,6 +188,7 @@ A tab is a stale candidate when all of the following are true:
 - It has a URL.
 - The URL scheme is allowed.
 - It is not protected by user settings.
+- It is not discarded when `includeDiscardedTabs` is false.
 - It has `lastAccessed` or a reliable fallback timestamp.
 - Its last viewed time is older than the threshold.
 - The current run limit has not been exceeded.
@@ -198,6 +201,7 @@ Recommended skip reasons:
 - `pinned-tab`
 - `audible-tab`
 - `incognito-tab`
+- `discarded-tab`
 - `unsupported-scheme`
 - `excluded-domain`
 - `missing-last-accessed`
@@ -209,8 +213,16 @@ Recommended skip reasons:
 Archive-first behavior is mandatory.
 
 - If archive write fails, do not close tabs.
+- After archive write succeeds, re-query tabs before closing and close only tabs that still pass candidate selection.
+- If safety revalidation fails, do not close tabs and record the attempted tab IDs as failures.
 - If tab close partly fails, preserve archive records and show a partial failure summary.
 - If restore fails for a tab, show the failed URL and keep the record.
+
+## Archive deletion
+
+Archive records are user-owned local data. The archive UI should support
+deleting a whole group or a single item. Deleting the final item in a group
+removes the group. Deletion does not close or restore tabs.
 
 ## Browser compatibility note
 

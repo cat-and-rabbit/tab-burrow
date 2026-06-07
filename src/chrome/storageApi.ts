@@ -79,6 +79,46 @@ export async function replaceArchiveGroup(
   return nextArchiveGroups;
 }
 
+export async function deleteArchiveGroup(
+  groupId: string,
+  storageArea = getLocalStorageArea()
+): Promise<ArchiveGroup[]> {
+  const archiveGroups = await loadArchiveGroups(storageArea);
+  const nextArchiveGroups = archiveGroups.filter(
+    (archiveGroup) => archiveGroup.id !== groupId
+  );
+
+  await storageArea.set({
+    [STORAGE_KEYS.archiveGroups]: nextArchiveGroups
+  });
+
+  return nextArchiveGroups;
+}
+
+export async function deleteArchiveItem(
+  groupId: string,
+  itemId: string,
+  storageArea = getLocalStorageArea()
+): Promise<ArchiveGroup[]> {
+  const archiveGroups = await loadArchiveGroups(storageArea);
+  const nextArchiveGroups = archiveGroups
+    .map((archiveGroup) =>
+      archiveGroup.id === groupId
+        ? {
+            ...archiveGroup,
+            items: archiveGroup.items.filter((item) => item.id !== itemId)
+          }
+        : archiveGroup
+    )
+    .filter((archiveGroup) => archiveGroup.items.length > 0);
+
+  await storageArea.set({
+    [STORAGE_KEYS.archiveGroups]: nextArchiveGroups
+  });
+
+  return nextArchiveGroups;
+}
+
 export async function loadLastRunSummary(
   storageArea = getLocalStorageArea()
 ): Promise<LastRunSummary | undefined> {

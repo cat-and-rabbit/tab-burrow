@@ -27,6 +27,11 @@ export function findStaleTabCandidates(
       continue;
     }
 
+    if (!settings.includeDiscardedTabs && tab.discarded) {
+      skipped.push({ tab, reason: 'discarded-tab' });
+      continue;
+    }
+
     const parsedUrl = parseSupportedUrl(tab.url, settings);
     if (parsedUrl === undefined) {
       skipped.push({ tab, reason: 'unsupported-scheme' });

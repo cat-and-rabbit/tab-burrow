@@ -5,10 +5,15 @@ import {
 } from './manualCleanup';
 import type { ExtensionStorageArea } from './storageApi';
 import type { TabsRemoveApi } from './tabClosing';
-import { DEFAULT_SETTINGS, STORAGE_KEYS, type StaleCandidate } from '../types';
+import {
+  DEFAULT_SETTINGS,
+  STORAGE_KEYS,
+  type NormalizedTab,
+  type StaleCandidate
+} from '../types';
 
 const ARCHIVED_AT = 1_700_000_000_000;
-const LAST_VIEWED_AT = 1_699_900_000_000;
+const LAST_VIEWED_AT = ARCHIVED_AT - 73 * 60 * 60 * 1000;
 
 describe('archiveTabs', () => {
   it('saves an archive group without closing tabs', async () => {
@@ -32,13 +37,22 @@ describe('runManualArchiveAndClose', () => {
     const tabsApi = new FakeTabsRemoveApi(events);
     const result = await runManualArchiveAndClose({
       candidates: [candidate(1), candidate(2)],
-      settings: DEFAULT_SETTINGS,
+      settings: {
+        ...DEFAULT_SETTINGS,
+        keepLastNormalTabInWindow: false
+      },
       archivedAt: ARCHIVED_AT,
       storageArea: storage,
-      tabsApi
+      tabsApi,
+      getTabs: async () => tabsResult([tab(1), tab(2)])
     });
 
-    expect(events).toEqual(['storage.set', 'tabs.remove:1', 'tabs.remove:2', 'storage.set']);
+    expect(events).toEqual([
+      'storage.set',
+      'tabs.remove:1',
+      'tabs.remove:2',
+      'storage.set'
+    ]);
     expect(tabsApi.removedTabIds).toEqual([1, 2]);
     expect(result.closeResult).toEqual({
       attemptedTabIds: [1, 2],
@@ -59,7 +73,8 @@ describe('runManualArchiveAndClose', () => {
         settings: DEFAULT_SETTINGS,
         archivedAt: ARCHIVED_AT,
         storageArea: storage,
-        tabsApi
+        tabsApi,
+        getTabs: async () => tabsResult([tab(1)])
       })
     ).rejects.toThrow('storage unavailable');
 
@@ -74,10 +89,14 @@ describe('runManualArchiveAndClose', () => {
     );
     const result = await runManualArchiveAndClose({
       candidates: [candidate(1), candidate(2)],
-      settings: DEFAULT_SETTINGS,
+      settings: {
+        ...DEFAULT_SETTINGS,
+        keepLastNormalTabInWindow: false
+      },
       archivedAt: ARCHIVED_AT,
       storageArea: storage,
-      tabsApi
+      tabsApi,
+      getTabs: async () => tabsResult([tab(1), tab(2)])
     });
 
     expect(result.closeResult).toEqual({
@@ -90,6 +109,45 @@ describe('runManualArchiveAndClose', () => {
       2
     ]);
     expect(savedArchiveGroups(storage)[0]?.closeResult).toEqual(result.closeResult);
+  });
+
+  it('revalidates protected tabs after archiving and before closing', async () => {
+    const events: string[] = [];
+    const storage = new FakeStorage(events);
+    const tabsApi = new FakeTabsRemoveApi(events);
+    const result = await runManualArchiveAndClose({
+      candidates: [candidate(1), candidate(2)],
+      settings: {
+        ...DEFAULT_SETTINGS,
+        keepLastNormalTabInWindow: false
+      },
+      archivedAt: ARCHIVED_AT,
+      storageArea: storage,
+      tabsApi,
+      getTabs: async () => {
+        events.push('tabs.query');
+        return tabsResult([tab(1, { active: true }), tab(2)]);
+      }
+    });
+
+    expect(events).toEqual([
+      'storage.set',
+      'tabs.query',
+      'tabs.remove:2',
+      'storage.set'
+    ]);
+    expect(tabsApi.removedTabIds).toEqual([2]);
+    expect(result.closeResult).toEqual({
+      attemptedTabIds: [1, 2],
+      closedTabIds: [2],
+      failed: [
+        {
+          tabId: 1,
+          message:
+            'Skipped because the tab is no longer a safe stale candidate: active-tab.'
+        }
+      ]
+    });
   });
 });
 
@@ -167,5 +225,30 @@ function candidate(tabId: number): StaleCandidate {
     },
     ageMs: ARCHIVED_AT - LAST_VIEWED_AT,
     lastViewedAt: LAST_VIEWED_AT
+  };
+}
+
+function tabsResult(tabs: NormalizedTab[]) {
+  return {
+    tabs,
+    skipped: [],
+    totalTabs: tabs.length
+  };
+}
+
+function tab(tabId: number, overrides: Partial<NormalizedTab> = {}): NormalizedTab {
+  return {
+    id: tabId,
+    windowId: 1,
+    index: tabId,
+    url: `https://example.com/${tabId}`,
+    title: `Example ${tabId}`,
+    active: false,
+    pinned: false,
+    audible: false,
+    incognito: false,
+    discarded: false,
+    lastAccessed: LAST_VIEWED_AT,
+    ...overrides
   };
 }

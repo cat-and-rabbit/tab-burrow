@@ -25,6 +25,7 @@ const SKIP_REASON_LABELS: Record<SkipReason, string> = {
   'pinned-tab': 'Pinned',
   'audible-tab': 'Audible',
   'incognito-tab': 'Incognito',
+  'discarded-tab': 'Discarded',
   'unsupported-scheme': 'Unsupported URL',
   'excluded-domain': 'Excluded domain',
   'missing-last-accessed': 'Missing last viewed time',

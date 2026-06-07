@@ -29,6 +29,7 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - User can restore individual archived tabs.
 - User can restore an entire archive group.
 - User can delete archived records.
+- User can enable scheduled cleanup with a visible interval.
 - Pinned, active, audible, special-scheme, and incognito tabs are excluded by default.
 
 ### Should have
@@ -42,7 +43,6 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 
 ### Later
 
-- Opt-in scheduled cleanup using `chrome.alarms`.
 - Auto-clean mode with conservative limits.
 - Import/export archive JSON.
 - Restore group into a new window.
@@ -71,6 +71,7 @@ Acceptance criteria:
 - Candidate list shows title, URL/domain, last viewed time, and age.
 - Candidate list excludes protected tabs by default.
 - No tab closes until the user clicks the explicit action button.
+- Before closing, tabs are checked again and protected tabs are skipped if their state changed after preview.
 
 ### Archive and close
 
@@ -81,6 +82,7 @@ Acceptance criteria:
 - Archive record is written before `chrome.tabs.remove()` is called.
 - If archive write fails, no tabs are closed.
 - If closing fails for some tabs, the archive record still marks what happened.
+- If the extension cannot re-check tab safety before closing, no tabs are closed.
 
 ### Restore
 
@@ -91,6 +93,17 @@ Acceptance criteria:
 - User can restore one tab.
 - User can restore all tabs in a group.
 - Restored records remain visible unless the user deletes them or a later setting says to remove restored records.
+
+### Archive deletion
+
+As a user, I want to delete archived records, so that I control the local data
+kept by the extension.
+
+Acceptance criteria:
+
+- User can delete a single archived tab record.
+- User can delete an entire archive group.
+- Deleting archive records does not close or restore tabs.
 
 ### Scheduled cleanup
 
@@ -120,3 +133,4 @@ Recommended initial defaults:
 - keepLastNormalTabInWindow: true
 - maxTabsPerRun: 50
 - archiveBeforeClose: true
+- includeDiscardedTabs: true

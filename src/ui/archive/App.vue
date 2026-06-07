@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { loadArchiveGroups } from '../../chrome/storageApi';
+import {
+  deleteArchiveGroup,
+  deleteArchiveItem,
+  loadArchiveGroups
+} from '../../chrome/storageApi';
 import { restoreArchiveGroup, restoreArchiveItem } from '../../chrome/restore';
 import type { ArchiveGroup } from '../../types';
 
@@ -68,6 +72,42 @@ async function handleRestoreGroup(groupId: string): Promise<void> {
   }
 }
 
+async function handleDeleteGroup(groupId: string): Promise<void> {
+  if (!window.confirm('Delete this archived group? This cannot be undone.')) {
+    return;
+  }
+
+  statusMessage.value = undefined;
+  errorMessage.value = undefined;
+
+  try {
+    archiveGroups.value = await deleteArchiveGroup(groupId);
+    statusMessage.value = 'Deleted archived group.';
+  } catch (error) {
+    errorMessage.value =
+      error instanceof Error
+        ? error.message
+        : 'Unable to delete archived group.';
+  }
+}
+
+async function handleDeleteItem(groupId: string, itemId: string): Promise<void> {
+  if (!window.confirm('Delete this archived tab? This cannot be undone.')) {
+    return;
+  }
+
+  statusMessage.value = undefined;
+  errorMessage.value = undefined;
+
+  try {
+    archiveGroups.value = await deleteArchiveItem(groupId, itemId);
+    statusMessage.value = 'Deleted archived tab.';
+  } catch (error) {
+    errorMessage.value =
+      error instanceof Error ? error.message : 'Unable to delete archived tab.';
+  }
+}
+
 async function refreshArchiveGroups(): Promise<void> {
   archiveGroups.value = await loadArchiveGroups();
 }
@@ -116,6 +156,14 @@ function buildRestoreStatus(restoredCount: number, failedCount: number): string 
             >
               Restore group
             </button>
+            <button
+              class="secondary-button"
+              type="button"
+              :disabled="isRestoring"
+              @click="handleDeleteGroup(group.id)"
+            >
+              Delete group
+            </button>
           </div>
           <ol class="archive-item-list">
             <li v-for="item in group.items" :key="item.id" class="archive-item">
@@ -135,6 +183,14 @@ function buildRestoreStatus(restoredCount: number, failedCount: number): string 
                 @click="handleRestoreItem(group.id, item.id)"
               >
                 Restore
+              </button>
+              <button
+                class="secondary-button"
+                type="button"
+                :disabled="isRestoring"
+                @click="handleDeleteItem(group.id, item.id)"
+              >
+                Delete
               </button>
             </li>
           </ol>

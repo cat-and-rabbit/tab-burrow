@@ -99,4 +99,6 @@ Reviewed on 2026-06-07 for the current MVP implementation.
 - Protected tabs are covered by tests for active, pinned, audible, and incognito tabs.
 - Archive-before-close ordering is covered by tests that assert storage write happens before tab removal.
 - Archive save failure is covered by tests that assert no tab removal is attempted.
+- Close-time safety revalidation is covered by tests that assert protected tabs are not removed after archive storage.
 - Scheduled cleanup is disabled by default and exits before tab query when disabled.
+- Archive deletion is covered by tests for group deletion, item deletion, and final-item deletion.

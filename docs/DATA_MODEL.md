@@ -71,6 +71,7 @@ export type SkipReason =
   | 'pinned-tab'
   | 'audible-tab'
   | 'incognito-tab'
+  | 'discarded-tab'
   | 'unsupported-scheme'
   | 'excluded-domain'
   | 'missing-last-accessed'
@@ -133,6 +134,10 @@ export interface CloseResult {
   }>;
 }
 ```
+
+`failed` includes both Chrome close failures and fail-closed safety decisions
+made after archive storage, such as a tab becoming active between preview and
+close.
 
 ## Storage keys
 

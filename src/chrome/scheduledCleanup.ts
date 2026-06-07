@@ -59,7 +59,8 @@ export async function runScheduledCleanup(
       source: 'scheduled',
       archivedAt: ranAt,
       storageArea: options.storageArea,
-      tabsApi: options.tabsApi
+      tabsApi: options.tabsApi,
+      getTabs: options.getTabs
     });
     const summary = buildLastRunSummary({
       ranAt,

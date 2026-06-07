@@ -18,6 +18,7 @@ Cases:
 - Skips pinned tab when `excludePinned` is true.
 - Skips audible tab when `excludeAudible` is true.
 - Skips incognito tab when `excludeIncognito` is true.
+- Skips discarded tab when `includeDiscardedTabs` is false.
 - Skips `chrome://`, `chrome-extension://`, `about:`, `file:`, and unsupported URLs by default.
 - Skips excluded domain.
 - Skips missing `lastAccessed`.
@@ -62,7 +63,19 @@ Cases:
 
 - If archive save succeeds, close is called with expected tab IDs.
 - If archive save fails, close is not called.
+- Before closing, tabs are revalidated and protected tabs are not removed.
+- If safety revalidation fails, close is not called.
 - If close fails, archive record remains saved and result shows failure.
+
+### Archive deletion
+
+Mock `chrome.storage.local`.
+
+Cases:
+
+- Deletes an archive group.
+- Deletes one archive item while preserving the group.
+- Deletes the group when its final item is removed.
 
 ### Scheduled runner
 
@@ -89,9 +102,12 @@ Use a separate Chrome profile for manual testing.
 10. Open archive page.
 11. Restore one tab.
 12. Restore a group.
-13. Add excluded domain and confirm it is skipped.
-14. Enable scheduled cleanup and confirm alarm setup.
-15. Disable scheduled cleanup and confirm alarm is cleared.
+13. Delete one archive item.
+14. Delete one archive group.
+15. Add excluded domain and confirm it is skipped.
+16. Disable discarded tab inclusion and confirm discarded tabs are skipped.
+17. Enable scheduled cleanup and confirm alarm setup.
+18. Disable scheduled cleanup and confirm alarm is cleared.
 
 ## Regression tests
 

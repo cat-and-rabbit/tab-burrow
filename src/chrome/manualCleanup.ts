@@ -3,6 +3,7 @@ import type { ExtensionStorageArea } from './storageApi';
 import { replaceArchiveGroup, saveArchiveGroup } from './storageApi';
 import { closeArchivedTabs, type TabsRemoveApi } from './tabClosing';
 import type { ArchiveGroup, CloseResult, Settings, StaleCandidate } from '../types';
+import type { NormalizedChromeTabsResult } from './tabsApi';
 
 export interface ArchiveTabsInput {
   candidates: readonly StaleCandidate[];
@@ -14,6 +15,7 @@ export interface ArchiveTabsInput {
 
 export interface ManualArchiveAndCloseInput extends ArchiveTabsInput {
   tabsApi?: TabsRemoveApi;
+  getTabs?: () => Promise<NormalizedChromeTabsResult>;
 }
 
 export interface ManualArchiveAndCloseResult {
@@ -42,7 +44,12 @@ export async function runManualArchiveAndClose(
   input: ManualArchiveAndCloseInput
 ): Promise<ManualArchiveAndCloseResult> {
   const archiveGroup = await archiveTabs(input);
-  const closeResult = await closeArchivedTabs(archiveGroup, input.tabsApi);
+  const closeResult = await closeArchivedTabs(archiveGroup, {
+    tabsApi: input.tabsApi,
+    settings: input.settings,
+    now: input.archivedAt,
+    getTabs: input.getTabs
+  });
   const archiveGroupWithCloseResult: ArchiveGroup = {
     ...archiveGroup,
     closeResult

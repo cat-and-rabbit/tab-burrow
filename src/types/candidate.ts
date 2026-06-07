@@ -5,6 +5,7 @@ export type SkipReason =
   | 'pinned-tab'
   | 'audible-tab'
   | 'incognito-tab'
+  | 'discarded-tab'
   | 'unsupported-scheme'
   | 'excluded-domain'
   | 'missing-last-accessed'

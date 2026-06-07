@@ -13,6 +13,7 @@ const isSaving = ref(false);
 const staleThresholdHours = ref('72');
 const scheduledCleanupEnabled = ref(false);
 const schedulePeriodMinutes = ref('1440');
+const includeDiscardedTabs = ref(true);
 const excludedDomainsText = ref('');
 const settings = ref<Settings | undefined>();
 const statusMessage = ref<string | undefined>();
@@ -57,6 +58,7 @@ async function handleSubmit(): Promise<void> {
       staleThresholdHours: threshold,
       scheduledCleanupEnabled: scheduledCleanupEnabled.value,
       schedulePeriodMinutes: schedulePeriod,
+      includeDiscardedTabs: includeDiscardedTabs.value,
       excludedDomains: normalizeExcludedDomains(
         excludedDomainsText.value.split('\n')
       )
@@ -76,6 +78,7 @@ function setFormValues(nextSettings: Settings): void {
   staleThresholdHours.value = String(nextSettings.staleThresholdHours);
   scheduledCleanupEnabled.value = nextSettings.scheduledCleanupEnabled;
   schedulePeriodMinutes.value = String(nextSettings.schedulePeriodMinutes);
+  includeDiscardedTabs.value = nextSettings.includeDiscardedTabs;
   excludedDomainsText.value = nextSettings.excludedDomains.join('\n');
 }
 </script>
@@ -101,6 +104,11 @@ function setFormValues(nextSettings: Settings): void {
         <label class="check-field">
           <input v-model="scheduledCleanupEnabled" type="checkbox" />
           <span>Enable scheduled cleanup</span>
+        </label>
+
+        <label class="check-field">
+          <input v-model="includeDiscardedTabs" type="checkbox" />
+          <span>Include discarded tabs</span>
         </label>
 
         <label class="field">

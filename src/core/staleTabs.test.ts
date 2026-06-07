@@ -47,6 +47,21 @@ describe('findStaleTabCandidates', () => {
     expect(result.skipped[0]?.reason).toBe('incognito-tab');
   });
 
+  it('skips discarded tabs when includeDiscardedTabs is disabled', () => {
+    const result = scan([makeTab({ discarded: true })], {
+      includeDiscardedTabs: false
+    });
+
+    expect(result.candidates).toEqual([]);
+    expect(result.skipped[0]?.reason).toBe('discarded-tab');
+  });
+
+  it('includes discarded tabs by default', () => {
+    const result = scan([makeTab({ discarded: true })]);
+
+    expect(result.candidates.map(({ tab }) => tab.id)).toEqual([1]);
+  });
+
   it('protects active, pinned, audible, and incognito tabs with default settings', () => {
     const result = findStaleTabCandidates(
       [

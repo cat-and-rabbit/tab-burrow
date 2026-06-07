@@ -3,6 +3,8 @@ import {
   loadArchiveGroups,
   loadLastRunSummary,
   loadSettings,
+  deleteArchiveGroup,
+  deleteArchiveItem,
   replaceArchiveGroup,
   saveArchiveGroup,
   saveLastRunSummary,
@@ -105,6 +107,48 @@ describe('archive storage adapter', () => {
       otherGroup
     ]);
   });
+
+  it('deletes an archive group by ID', async () => {
+    const groupToDelete = archiveGroup('delete-me');
+    const groupToKeep = archiveGroup('keep-me');
+    const storage = new FakeStorage({
+      [STORAGE_KEYS.archiveGroups]: [groupToDelete, groupToKeep]
+    });
+
+    await expect(deleteArchiveGroup('delete-me', storage)).resolves.toEqual([
+      groupToKeep
+    ]);
+    expect(storage.values[STORAGE_KEYS.archiveGroups]).toEqual([groupToKeep]);
+  });
+
+  it('deletes an archive item and keeps the rest of the group', async () => {
+    const group = archiveGroup('group-1', ['item-1', 'item-2']);
+    const storage = new FakeStorage({
+      [STORAGE_KEYS.archiveGroups]: [group]
+    });
+
+    const result = await deleteArchiveItem('group-1', 'item-1', storage);
+
+    expect(result).toMatchObject([
+      {
+        id: 'group-1',
+        items: [{ id: 'item-2' }]
+      }
+    ]);
+    expect(storage.values[STORAGE_KEYS.archiveGroups]).toEqual(result);
+  });
+
+  it('removes an archive group when its final item is deleted', async () => {
+    const group = archiveGroup('group-1', ['item-1']);
+    const storage = new FakeStorage({
+      [STORAGE_KEYS.archiveGroups]: [group]
+    });
+
+    await expect(
+      deleteArchiveItem('group-1', 'item-1', storage)
+    ).resolves.toEqual([]);
+    expect(storage.values[STORAGE_KEYS.archiveGroups]).toEqual([]);
+  });
 });
 
 describe('last run summary storage adapter', () => {
@@ -153,24 +197,22 @@ class FakeStorage implements ExtensionStorageArea {
   }
 }
 
-function archiveGroup(id: string): ArchiveGroup {
+function archiveGroup(id: string, itemIds = [`${id}-item`]): ArchiveGroup {
   return {
     id,
     createdAt: 1_700_000_000_000,
     source: 'manual',
     thresholdHours: 72,
-    title: 'Archived 1 tab',
-    items: [
-      {
-        id: `${id}-item`,
-        originalTabId: 1,
-        url: 'https://example.com/',
-        title: 'Example',
-        lastAccessed: 1_699_900_000_000,
-        archivedAt: 1_700_000_000_000,
-        originalWindowId: 1,
-        originalIndex: 0
-      }
-    ]
+    title: `Archived ${itemIds.length} tabs`,
+    items: itemIds.map((itemId, index) => ({
+      id: itemId,
+      originalTabId: index + 1,
+      url: `https://example.com/${itemId}`,
+      title: itemId,
+      lastAccessed: 1_699_900_000_000,
+      archivedAt: 1_700_000_000_000,
+      originalWindowId: 1,
+      originalIndex: index
+    }))
   };
 }
