@@ -18,6 +18,27 @@ Done when:
 - Popup opens without errors.
 - Typecheck and tests can run.
 
+## Plan update: Distribution readiness metadata
+
+Date: 2026-06-07
+
+Goal: Prepare the project metadata and public privacy documentation required
+before Chrome Web Store distribution review.
+
+Tasks:
+
+- Set the manifest/package version to a release value, starting at `1.0.0`.
+- Add an MIT `LICENSE` file for OSS distribution.
+- Add a GitHub Pages-ready public privacy policy that states archive data is
+  stored locally only and never sent to external servers.
+- Update requirements, security/privacy notes, and README distribution guidance.
+
+Done when:
+
+- Chrome Web Store upload is not blocked by a `0.0.0` manifest version.
+- The repository clearly declares MIT licensing.
+- The privacy policy can be published from `docs/PRIVACY_POLICY.md`.
+
 ## Phase 1: Core tab-aging logic
 
 Goal: Implement stale tab detection as pure logic.

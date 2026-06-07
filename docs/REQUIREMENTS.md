@@ -20,6 +20,12 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 
 ### Must have
 
+- Manifest and package version must be set to a Chrome Web Store uploadable
+  release value, starting with `1.0.0` for the first distribution build.
+- The repository must include an MIT `LICENSE` file for OSS distribution.
+- A public privacy policy must be available for Chrome Web Store review and
+  must state that tab URL/title metadata is stored locally only and not sent to
+  external servers.
 - User can configure the stale threshold, initially in hours or days.
 - User can run cleanup manually by left-clicking the extension action.
 - After extension action cleanup, the Archive page opens.

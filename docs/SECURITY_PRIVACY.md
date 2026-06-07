@@ -4,6 +4,9 @@
 
 This extension handles sensitive browsing metadata. It must be designed as a local-only tool.
 
+The public Chrome Web Store privacy policy lives in `docs/PRIVACY_POLICY.md`
+and should be published with GitHub Pages before distribution.
+
 ## Data collected
 
 MVP archive records may store:
@@ -100,6 +103,7 @@ Reviewed on 2026-06-07 for the current MVP implementation.
 - Production source does not include analytics or telemetry integrations.
 - Archive records are created from tab metadata only: URL, title, favicon URL, last viewed time, archived time, and original tab/window/index metadata.
 - Archive records do not include page body text, form inputs, cookies, screenshots, or analytics identifiers.
+- Public privacy policy exists at `docs/PRIVACY_POLICY.md` and states local-only storage with no external transmission.
 - Protected tabs are covered by tests for active, pinned, audible, and incognito tabs.
 - Archive-before-close ordering is covered by tests that assert storage write happens before tab removal.
 - Archive save failure is covered by tests that assert no tab removal is attempted.

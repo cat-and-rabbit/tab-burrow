@@ -242,3 +242,22 @@ Acceptance criteria:
 - Failed restore records remain stored.
 - Default restore still marks records with `restoredAt`.
 - TypeScript typecheck and unit tests pass.
+
+## Task 16: Prepare distribution metadata
+
+Prompt for Codex:
+
+```text
+Prepare Chrome Web Store distribution metadata. Set the manifest/package
+version to 1.0.0, add an MIT LICENSE file, add a GitHub Pages-ready privacy
+policy under docs/PRIVACY_POLICY.md, and update README plus relevant
+requirements/security docs.
+```
+
+Acceptance criteria:
+
+- `public/manifest.json`, `package.json`, and `package-lock.json` use version `1.0.0`.
+- `LICENSE` contains the MIT license text.
+- `docs/PRIVACY_POLICY.md` explains local-only storage and no external transmission.
+- README points to the license and public privacy policy.
+- TypeScript typecheck, unit tests, and build pass.

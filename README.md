@@ -23,7 +23,14 @@ This project intentionally implements its own OneTab-like archive. It does not i
 - `docs/TASKS.md` — Codex task backlog with acceptance criteria.
 - `docs/TEST_PLAN.md` — test strategy.
 - `docs/SECURITY_PRIVACY.md` — safety, privacy, and permission policy.
+- `docs/PRIVACY_POLICY.md` — public privacy policy for GitHub Pages and Chrome Web Store review.
 - `docs/API_NOTES.md` — Chrome API notes and references.
+
+## Distribution readiness
+
+- Manifest/package version: `1.0.0`.
+- License: MIT, see `LICENSE`.
+- Public privacy policy: publish `docs/PRIVACY_POLICY.md` with GitHub Pages and use that page URL for Chrome Web Store review.
 
 ## MVP target
 

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Tab Burrow",
   "description": "Archive stale tabs into local extension storage before closing them.",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "permissions": ["tabs", "storage", "alarms"],
   "action": {
     "default_title": "Archive stale tabs"
