@@ -21,8 +21,8 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 ### Must have
 
 - User can configure the stale threshold, initially in hours or days.
-- User can run cleanup manually from the popup.
-- Extension lists stale tab candidates before closing them.
+- User can run cleanup manually by left-clicking the extension action.
+- After extension action cleanup, the Archive page opens.
 - Extension archives tab metadata before closing tabs.
 - Extension closes selected stale tabs after archiving succeeds.
 - User can view archived groups.
@@ -31,7 +31,7 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - User can delete archived records.
 - User can enable scheduled cleanup with a visible interval.
 - Pinned, active, audible, special-scheme, and incognito tabs are excluded by default.
-- Opening the Archive page from the popup should reuse an already-open Archive tab and activate it instead of creating duplicate tabs.
+- Opening the Archive page after action cleanup should reuse an already-open Archive tab and activate it instead of creating duplicate tabs.
 - The Options page should be declared in the manifest so Chrome exposes it from the extension Options entry, including the extension action right-click menu.
 
 ### Should have
@@ -64,16 +64,19 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 
 ## User stories
 
-### Manual cleanup
+### Extension action cleanup
 
-As a user, I want to click the extension icon and see old tab candidates, so that I can confirm what will be closed before anything happens.
+As a user, I want to left-click the extension icon to archive and close stale
+tabs immediately, then see the Archive page, so that cleanup is one gesture and
+restoration is close at hand.
 
 Acceptance criteria:
 
-- Candidate list shows title, URL/domain, last viewed time, and age.
-- Candidate list excludes protected tabs by default.
-- No tab closes until the user clicks the explicit action button.
-- Before closing, tabs are checked again and protected tabs are skipped if their state changed after preview.
+- The manifest action does not declare `default_popup`; left-click is handled by the service worker.
+- The action handler loads settings, scans tabs, runs candidate selection, and calls the same archive-before-close flow used by other cleanup paths.
+- If no stale candidates are found, no empty archive group is written and the Archive page still opens.
+- Before closing, tabs are checked again and protected tabs are skipped if their state changed after the action click.
+- The action opens or activates the Archive page after cleanup finishes or fails.
 
 ### Archive and close
 
@@ -85,7 +88,7 @@ Acceptance criteria:
 - If archive write fails, no tabs are closed.
 - If closing fails for some tabs, the archive record still marks what happened.
 - If the extension cannot re-check tab safety before closing, no tabs are closed.
-- The popup exposes "Archive and close" as the only manual cleanup action; it does not offer a save-only archive action.
+- The action cleanup flow does not offer a save-only archive action.
 
 ### Restore
 
@@ -111,16 +114,16 @@ Acceptance criteria:
 
 ### Extension page navigation
 
-As a user, I want the popup's Archive control to take me to the existing Archive
-page when it is already open, and I want settings to open from Chrome's standard
-extension Options entry.
+As a user, I want action cleanup to take me to the existing Archive page when it
+is already open, and I want settings to open from Chrome's standard extension
+Options entry.
 
 Acceptance criteria:
 
-- If the Archive page is already open, the popup activates that tab instead of creating a new one.
+- If the Archive page is already open, action cleanup activates that tab instead of creating a new one.
 - If the existing tab is in another normal window, the extension should focus that window when Chrome allows it.
 - If the Archive page is not already open, the extension opens one new Archive tab.
-- The popup does not show an Options control.
+- The extension action does not open a popup UI on left-click.
 - The manifest declares `options_page: "options.html"` so Chrome exposes the Options page from extension management surfaces and the extension action right-click menu.
 
 ### Scheduled cleanup
@@ -140,7 +143,7 @@ Acceptance criteria:
 Recommended initial defaults:
 
 - staleThresholdHours: 72
-- manualPreviewRequired: true
+- manualPreviewRequired: false
 - scheduledCleanupEnabled: false
 - schedulePeriodMinutes: 1440
 - user-visible schedule interval: 24 hours

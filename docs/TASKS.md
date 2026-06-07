@@ -196,3 +196,26 @@ Acceptance criteria:
 - Restore success or partial failure is shown as an inline status message.
 - Restored records remain visible with their restored state.
 - TypeScript typecheck and unit tests pass.
+
+## Task 14: Run cleanup from extension action left-click
+
+Prompt for Codex:
+
+```text
+Change extension action left-click so it no longer opens the popup UI. Remove
+default_popup from the manifest action. Register a service-worker
+chrome.action.onClicked listener that loads settings, scans tabs, runs stale
+candidate selection, performs Archive and close for candidates, and then opens
+or activates archive.html using the duplicate-tab prevention wrapper. Do not
+write an empty archive group when no candidates are found. Update docs and
+tests for the new behavior.
+```
+
+Acceptance criteria:
+
+- Left-clicking the extension action runs Archive and close instead of opening popup UI.
+- Archive page opens or activates after cleanup finishes or fails.
+- No empty archive group is saved when there are no candidates.
+- Archive-before-close ordering and close-time revalidation are preserved.
+- The manifest action has no `default_popup`.
+- TypeScript typecheck and unit tests pass.

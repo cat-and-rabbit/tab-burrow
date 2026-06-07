@@ -6,9 +6,9 @@ The core idea is:
 
 1. Read all open tabs.
 2. Determine which tabs are stale using their last viewed time.
-3. Show the user a preview.
-4. Save stale tabs into the extension's own archive.
-5. Close only the archived stale tabs.
+3. On extension action left-click, archive stale tabs into local storage.
+4. Close only the archived stale tabs.
+5. Open the Archive page.
 6. Allow restoring archived tabs later.
 
 This project intentionally implements its own OneTab-like archive. It does not integrate with OneTab's internal data.
@@ -29,9 +29,7 @@ This project intentionally implements its own OneTab-like archive. It does not i
 
 The first milestone is manual cleanup only:
 
-- User opens the popup.
-- User sees stale tab candidates.
-- User clicks "Archive and close".
+- User left-clicks the extension action.
 - The extension saves the selected tabs and closes them.
 - User can restore archived tabs from an archive page.
 
@@ -39,13 +37,12 @@ Automatic scheduled cleanup should be added after the manual flow is safe and te
 
 Current implementation status:
 
-- The popup can scan open Chrome tabs and show stale candidates with skip summaries.
-- The popup loads stored settings before running the preview.
-- The popup can run manual archive-and-close, saving the archive record before closing tabs.
+- The extension action can run manual archive-and-close, saving the archive record before closing tabs.
+- The action opens or activates the Archive page after cleanup.
 - The archive page lists saved archive groups and can restore one item or a whole group.
 - The options page can save `staleThresholdHours`, `excludedDomains`, and scheduled cleanup settings.
 - Scheduled cleanup is opt-in and uses the same archive-before-close flow as manual cleanup.
-- Popup navigation reuses an existing Archive tab instead of opening duplicates.
+- Archive navigation reuses an existing Archive tab instead of opening duplicates.
 - The Options page is declared in the manifest and is opened through Chrome's extension Options entry, including the extension action right-click menu.
 
 ## Development

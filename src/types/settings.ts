@@ -19,7 +19,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   staleThresholdHours: 72,
-  manualPreviewRequired: true,
+  manualPreviewRequired: false,
   scheduledCleanupEnabled: false,
   schedulePeriodMinutes: 1440,
   excludePinned: true,

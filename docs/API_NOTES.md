@@ -23,7 +23,7 @@ Design implication:
 
 - Use `lastAccessed` as the primary stale-tab timestamp.
 - If `lastAccessed` is missing, skip the tab in the MVP or use a clearly documented fallback in a later task.
-- Use tab query/update/create for popup Archive navigation to avoid duplicate Archive page tabs.
+- Use tab query/update/create for action-triggered Archive navigation to avoid duplicate Archive page tabs.
 
 ## Chrome runtime API
 
@@ -39,7 +39,7 @@ Important points:
 
 Design implication:
 
-- Use `chrome.runtime.getURL()` with the tabs API for popup Archive duplicate-tab prevention.
+- Use `chrome.runtime.getURL()` with the tabs API for Archive duplicate-tab prevention.
 - Rely on `options_page` for Options access instead of adding a popup Options button.
 
 ## Chrome windows API

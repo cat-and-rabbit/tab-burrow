@@ -56,15 +56,18 @@ Cases:
 
 ## Integration-style tests with mocks
 
-### Archive-before-close
+### Extension action cleanup
 
 Mock `storage.set` and `tabs.remove`.
 
 Cases:
 
+- Left-click action cleanup archives and closes stale candidates before opening Archive.
+- Left-click action cleanup opens Archive without writing an empty archive group when no candidates are found.
+- Left-click action cleanup still opens Archive when cleanup fails before closing.
+- The manifest action does not declare `default_popup`.
 - If archive save succeeds, close is called with expected tab IDs.
 - If archive save fails, close is not called.
-- Manual popup cleanup exposes only Archive and close, with no save-only archive action.
 - Before closing, tabs are revalidated and protected tabs are not removed.
 - If safety revalidation fails, close is not called.
 - If close fails, archive record remains saved and result shows failure.
@@ -109,9 +112,9 @@ Use a separate Chrome profile for manual testing.
 4. Play audio in one tab if possible.
 5. Open a special URL such as `chrome://extensions`.
 6. Set threshold very low for testing.
-7. Open popup and confirm candidate/skipped lists.
-8. Confirm the popup shows only Archive and close for manual cleanup.
-9. Run archive and close.
+7. Left-click the extension action.
+8. Confirm the Archive page opens or activates.
+9. Confirm stale tabs were archived and closed.
 10. Confirm archived tabs closed.
 11. Open archive page.
 12. Restore one tab.
@@ -124,8 +127,8 @@ Use a separate Chrome profile for manual testing.
 19. Disable discarded tab inclusion and confirm discarded tabs are skipped.
 20. Set a scheduled cleanup interval in hours, enable scheduled cleanup, and confirm alarm setup.
 21. Disable scheduled cleanup and confirm alarm is cleared.
-22. Open Archive from the popup twice and confirm the existing Archive tab is activated instead of duplicating.
-23. Confirm the popup does not show an Options button.
+22. Left-click the extension action twice and confirm the existing Archive tab is activated instead of duplicating.
+23. Confirm left-click does not open a popup UI.
 24. Right-click the extension action and choose Options, then confirm `options.html` opens.
 
 ## Regression tests

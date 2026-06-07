@@ -18,7 +18,8 @@ In Chrome this should primarily use `tabs.Tab.lastAccessed`, which represents th
 
 - Target browser: Google Chrome, Manifest V3.
 - Language: TypeScript.
-- UI: Vue 3 + Vite is preferred for popup/options/archive pages.
+- UI: Vue 3 + Vite is preferred for options/archive pages and any auxiliary
+  preview pages.
 - Background: Manifest V3 service worker written in TypeScript.
 - Tests: Put core decision logic into pure functions and cover them with unit tests.
 - Required Chrome permissions for the planned MVP: `tabs`, `storage`, `alarms`.
@@ -36,7 +37,8 @@ Default behavior must be conservative:
 - Do not process incognito tabs by default.
 - Only process `http:` and `https:` URLs by default.
 - Do not close the final remaining normal tab in a window by default.
-- Provide a preview/dry-run result before manual cleanup.
+- Extension action left-click is an explicit manual cleanup command: archive
+  and close stale tabs, then open the Archive page.
 - Automatic cleanup must be opt-in.
 - Respect user-defined excluded domains.
 

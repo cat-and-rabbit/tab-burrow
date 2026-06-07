@@ -5,7 +5,7 @@
 The extension has four main areas:
 
 1. Background service worker
-2. Popup UI
+2. Extension action click flow
 3. Options UI
 4. Archive UI
 
@@ -18,7 +18,7 @@ Tab adapter
   ↓
 Pure stale-candidate logic
   ↓
-Popup preview / scheduled runner
+Action click flow / scheduled runner
   ↓
 Archive storage
   ↓
@@ -34,20 +34,21 @@ Responsibilities:
 - Handle extension installation.
 - Initialize default settings.
 - Register or clear alarms based on settings.
+- Listen for extension action clicks.
+- Run action cleanup and open the Archive page after the run.
 - Run scheduled cleanup when alarms fire.
 - Provide message handlers for UI pages.
 
 The service worker should not contain UI-specific rendering code.
 
-### Popup page
+### Extension action
 
 Responsibilities:
 
 - Load current settings.
-- Ask background or service layer for stale tab preview.
-- Display candidates and skipped/protected tabs.
-- Let the user run "Archive and close".
-- Link to the archive page.
+- Query current tabs.
+- Run stale candidate selection.
+- Run "Archive and close" when stale candidates exist.
 - Open the archive page through a Chrome API wrapper that reuses an existing Archive tab when one is already open.
 
 ### Options page
@@ -74,11 +75,11 @@ Responsibilities:
 
 ## Extension page navigation
 
-Popup controls for bundled extension pages should avoid creating duplicate
-tabs. When opening `archive.html`, the UI should call a Chrome API wrapper
+Bundled extension page navigation should avoid creating duplicate tabs. When
+opening `archive.html`, the action flow or UI should call a Chrome API wrapper
 rather than using a plain `target="_blank"` link.
 
-The Options page is not opened from the popup. It is declared as
+The Options page is not opened from the action click. It is declared as
 `options_page` in the manifest so Chrome provides the standard Options entry.
 
 The wrapper should:
@@ -128,7 +129,7 @@ src/
 ## Core flow: manual cleanup
 
 ```text
-User opens popup
+User left-clicks extension action
   ↓
 Load settings
   ↓
@@ -138,9 +139,9 @@ Map Chrome tabs into internal NormalizedTab objects
   ↓
 Run findStaleTabCandidates(tabs, settings, now)
   ↓
-Show preview
-  ↓
-User clicks Archive and close
+If no candidates, skip archive write and jump to Archive page
+  ↓ candidates exist
+Create ArchiveGroup from candidates
   ↓
 Write ArchiveGroup to chrome.storage.local
   ↓
@@ -148,7 +149,7 @@ Re-query tabs and re-run candidate selection for archived tab IDs
   ↓
 Close only still-safe archived tab IDs with chrome.tabs.remove()
   ↓
-Show result summary
+Open or activate Archive page
 ```
 
 ## Core flow: scheduled cleanup

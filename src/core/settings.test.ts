@@ -17,7 +17,7 @@ describe('DEFAULT_SETTINGS', () => {
   it('matches the documented MVP defaults', () => {
     expect(DEFAULT_SETTINGS).toEqual({
       staleThresholdHours: 72,
-      manualPreviewRequired: true,
+      manualPreviewRequired: false,
       scheduledCleanupEnabled: false,
       schedulePeriodMinutes: 1440,
       excludePinned: true,

@@ -30,7 +30,7 @@ Recommended default:
 ```ts
 export const DEFAULT_SETTINGS: Settings = {
   staleThresholdHours: 72,
-  manualPreviewRequired: true,
+  manualPreviewRequired: false,
   scheduledCleanupEnabled: false,
   schedulePeriodMinutes: 1440,
   excludePinned: true,
@@ -158,7 +158,7 @@ export const STORAGE_KEYS = {
 
 ## Last run summary
 
-Store the most recent cleanup run summary for popup/options/archive status.
+Store the most recent cleanup run summary for extension page status.
 
 ```ts
 export interface LastRunSummary {

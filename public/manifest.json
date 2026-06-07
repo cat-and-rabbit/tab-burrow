@@ -5,8 +5,7 @@
   "version": "0.0.0",
   "permissions": ["tabs", "storage", "alarms"],
   "action": {
-    "default_title": "Tab Burrow",
-    "default_popup": "popup.html"
+    "default_title": "Archive stale tabs"
   },
   "options_page": "options.html",
   "background": {

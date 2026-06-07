@@ -48,7 +48,9 @@ Do not add broad `host_permissions` for the MVP.
 
 ## Why `tabs` permission is needed
 
-The extension needs to read URL/title/favicon metadata and close selected tabs. Without tab metadata, the user cannot safely preview what will be archived.
+The extension needs to read URL/title/favicon metadata and close selected tabs.
+Without tab metadata, the extension cannot safely decide what is eligible for
+archive-before-close cleanup.
 
 ## Incognito policy
 
@@ -91,6 +93,7 @@ To detect unsaved form input, the extension would need content scripts and broad
 Reviewed on 2026-06-07 for the current MVP implementation.
 
 - Manifest permissions are limited to `tabs`, `storage`, and `alarms`.
+- The manifest action does not declare `default_popup`; action clicks are handled by the service worker.
 - The manifest does not declare `host_permissions`, `content_scripts`, or `externally_connectable`.
 - Production source does not use `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, or `EventSource`.
 - Production source does not include analytics or telemetry integrations.

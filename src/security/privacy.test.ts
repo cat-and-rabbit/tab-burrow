@@ -12,6 +12,7 @@ describe('security and privacy guardrails', () => {
 
     expect(manifest.permissions).toEqual(['tabs', 'storage', 'alarms']);
     expect(manifest.options_page).toBe('options.html');
+    expect(manifest.action).not.toHaveProperty('default_popup');
     expect(manifest).not.toHaveProperty('host_permissions');
     expect(manifest).not.toHaveProperty('content_scripts');
     expect(manifest).not.toHaveProperty('externally_connectable');

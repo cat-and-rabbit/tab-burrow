@@ -103,6 +103,29 @@ Done when:
 - The popup exposes only "Archive and close" for manual cleanup.
 - Automated tests still verify archive-before-close ordering and save-failure safety.
 
+## Plan update: Extension action runs cleanup directly
+
+Date: 2026-06-07
+
+Goal: Make left-clicking the extension action run Archive and close directly
+and then open the Archive page, instead of opening the popup preview UI.
+
+Tasks:
+
+- Remove `default_popup` from the manifest action.
+- Add a service-worker action click listener that scans tabs, runs stale
+  candidate selection, archives and closes candidates, and then opens Archive.
+- Reuse the existing Archive page duplicate-tab prevention wrapper.
+- Do not write an empty archive group when no candidates are found.
+- Update requirements, architecture, data model, test plan, README, AGENTS, and
+  tests.
+
+Done when:
+
+- Left-clicking the extension action performs cleanup and opens or activates
+  `archive.html`.
+- Unit tests cover action cleanup, no-candidate, failure, and listener behavior.
+
 ## Phase 5: Archive page and restore
 
 Goal: Make cleanup reversible.
