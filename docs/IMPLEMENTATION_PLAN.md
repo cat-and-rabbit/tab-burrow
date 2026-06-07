@@ -39,6 +39,27 @@ Done when:
 - The repository clearly declares MIT licensing.
 - The privacy policy can be published from `docs/PRIVACY_POLICY.md`.
 
+## Plan update: GitHub Pages privacy policy deployment
+
+Date: 2026-06-07
+
+Goal: Publish the public privacy policy automatically from repository content.
+
+Tasks:
+
+- Add a GitHub Actions workflow that builds `docs/` with Jekyll for GitHub
+  Pages.
+- Deploy the built Pages artifact through the official Pages deployment action.
+- Add a docs index page and a stable `/privacy-policy/` permalink.
+- Update README distribution guidance with the required GitHub Pages source
+  setting.
+
+Done when:
+
+- Pushing docs or workflow changes to `dev` or `main` can deploy GitHub Pages.
+- The privacy policy is available at the stable `/privacy-policy/` path after
+  Pages is configured to use GitHub Actions.
+
 ## Phase 1: Core tab-aging logic
 
 Goal: Implement stale tab detection as pure logic.

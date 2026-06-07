@@ -261,3 +261,22 @@ Acceptance criteria:
 - `docs/PRIVACY_POLICY.md` explains local-only storage and no external transmission.
 - README points to the license and public privacy policy.
 - TypeScript typecheck, unit tests, and build pass.
+
+## Task 17: Add GitHub Pages deployment workflow
+
+Prompt for Codex:
+
+```text
+Add a GitHub Actions workflow that publishes the docs directory to GitHub
+Pages. Build Markdown with Jekyll so docs/PRIVACY_POLICY.md is available as a
+readable public privacy policy page. Add a stable privacy-policy permalink and
+update README deployment notes.
+```
+
+Acceptance criteria:
+
+- `.github/workflows/pages.yml` deploys Pages from `docs/` on `dev` or `main` pushes and supports manual dispatch.
+- The workflow uses GitHub Pages actions with `pages: write` and `id-token: write` permissions.
+- `docs/index.md` links to the privacy policy.
+- `docs/PRIVACY_POLICY.md` has a stable `/privacy-policy/` permalink.
+- README notes that repository Pages source must be set to GitHub Actions.

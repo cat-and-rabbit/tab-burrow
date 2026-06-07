@@ -30,7 +30,8 @@ This project intentionally implements its own OneTab-like archive. It does not i
 
 - Manifest/package version: `1.0.0`.
 - License: MIT, see `LICENSE`.
-- Public privacy policy: publish `docs/PRIVACY_POLICY.md` with GitHub Pages and use that page URL for Chrome Web Store review.
+- Public privacy policy: publish `docs/PRIVACY_POLICY.md` with GitHub Pages and use the `/privacy-policy/` page URL for Chrome Web Store review.
+- GitHub Pages deployment: `.github/workflows/pages.yml` builds `docs/` with Jekyll and deploys it through GitHub Actions on `dev` or `main` pushes. In GitHub repository settings, Pages source must be set to "GitHub Actions".
 
 ## MVP target
 
