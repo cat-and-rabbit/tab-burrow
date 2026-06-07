@@ -26,6 +26,10 @@ export interface Settings {
 minute intervals. User-facing controls should display and edit this value in
 whole hours.
 
+`staleThresholdHours` and user-facing schedule interval hours should be whole
+positive numbers. The Options UI currently accepts stale thresholds from 1 to
+8760 hours and scheduled cleanup intervals from 1 to 720 hours.
+
 Recommended default:
 
 ```ts

@@ -35,6 +35,11 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - Opening the Archive page after action cleanup should reuse an already-open Archive tab and activate it instead of creating duplicate tabs.
 - The Options page should be declared in the manifest so Chrome exposes it from the extension Options entry, including the extension action right-click menu.
 - The Options page should confirm successful saves with a temporary toast notification that slides in from the bottom center, not persistent inline text below the form.
+- The Options page should group related settings into clear sections:
+  stale-candidate criteria, scheduled cleanup timing, and Archive behavior.
+- The scheduled cleanup interval field should be disabled when scheduled cleanup is off.
+- User-facing hour inputs should show the unit beside the input, validate whole positive hours, and reject out-of-range values before saving.
+- Options controls that use Chrome or Archive-specific terms should include short explanatory helper text.
 
 ### Should have
 
@@ -138,6 +143,7 @@ Acceptance criteria:
 - Scheduled cleanup is disabled by default.
 - User explicitly enables it.
 - Schedule uses a user-visible interval in hours, matching the stale threshold unit.
+- The schedule interval control is only editable when scheduled cleanup is enabled.
 - Scheduled run should not close tabs without archiving first.
 - Scheduled run should respect the same exclusions as manual cleanup.
 

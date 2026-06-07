@@ -11,6 +11,11 @@ import {
 } from '../../core/settings';
 import type { Settings } from '../../types';
 
+const STALE_THRESHOLD_MIN_HOURS = 1;
+const STALE_THRESHOLD_MAX_HOURS = 8760;
+const SCHEDULE_INTERVAL_MIN_HOURS = 1;
+const SCHEDULE_INTERVAL_MAX_HOURS = 720;
+
 const isLoading = ref(true);
 const isSaving = ref(false);
 const staleThresholdHours = ref('72');
@@ -50,22 +55,34 @@ async function handleSubmit(): Promise<void> {
   dismissToast();
 
   const threshold = Number(staleThresholdHours.value);
-  if (!isValidStaleThresholdHours(threshold)) {
-    errorMessage.value = 'Threshold must be greater than 0.';
+  if (
+    !isValidStaleThresholdHours(threshold) ||
+    threshold < STALE_THRESHOLD_MIN_HOURS ||
+    threshold > STALE_THRESHOLD_MAX_HOURS
+  ) {
+    errorMessage.value =
+      'Hours since last viewed must be a whole number from 1 to 8760.';
     return;
   }
 
   const scheduleInterval = Number(scheduleIntervalHours.value);
-  if (!isValidScheduleIntervalHours(scheduleInterval)) {
-    errorMessage.value = 'Schedule interval must be a whole number of hours.';
-    return;
-  }
+  let schedulePeriodMinutes = settings.value.schedulePeriodMinutes;
+  if (scheduledCleanupEnabled.value) {
+    if (
+      !isValidScheduleIntervalHours(scheduleInterval) ||
+      scheduleInterval < SCHEDULE_INTERVAL_MIN_HOURS ||
+      scheduleInterval > SCHEDULE_INTERVAL_MAX_HOURS
+    ) {
+      errorMessage.value =
+        'Execution interval must be a whole number from 1 to 720 hours.';
+      return;
+    }
 
-  const schedulePeriodMinutes =
-    scheduleIntervalHoursToMinutes(scheduleInterval);
-  if (!isValidSchedulePeriodMinutes(schedulePeriodMinutes)) {
-    errorMessage.value = 'Schedule interval must be greater than 0.';
-    return;
+    schedulePeriodMinutes = scheduleIntervalHoursToMinutes(scheduleInterval);
+    if (!isValidSchedulePeriodMinutes(schedulePeriodMinutes)) {
+      errorMessage.value = 'Execution interval must be greater than 0.';
+      return;
+    }
   }
 
   isSaving.value = true;
@@ -134,51 +151,100 @@ function dismissToast(): void {
       <h1 id="options-title">Settings</h1>
       <p v-if="isLoading">Loading settings...</p>
       <form v-else class="form" @submit.prevent="handleSubmit">
-        <label class="field">
-          <span>Stale threshold hours</span>
-          <input
-            v-model="staleThresholdHours"
-            min="1"
-            step="1"
-            type="number"
-            inputmode="numeric"
-          />
-        </label>
+        <fieldset class="settings-section">
+          <legend>What counts as old</legend>
 
-        <label class="check-field">
-          <input v-model="scheduledCleanupEnabled" type="checkbox" />
-          <span>Enable scheduled cleanup</span>
-        </label>
+          <label class="field">
+            <span class="field-label">Hours since last viewed</span>
+            <span class="input-with-suffix">
+              <input
+                v-model="staleThresholdHours"
+                :min="STALE_THRESHOLD_MIN_HOURS"
+                :max="STALE_THRESHOLD_MAX_HOURS"
+                step="1"
+                type="number"
+                inputmode="numeric"
+                required
+              />
+              <span class="input-suffix">hours</span>
+            </span>
+            <span class="help-text">
+              Tabs become archive candidates after this many hours since they
+              were last active in a Chrome window.
+            </span>
+          </label>
 
-        <label class="check-field">
-          <input v-model="includeDiscardedTabs" type="checkbox" />
-          <span>Include discarded tabs</span>
-        </label>
+          <label class="check-field">
+            <input v-model="includeDiscardedTabs" type="checkbox" />
+            <span class="check-copy">
+              <span>Include memory-discarded tabs</span>
+              <span class="help-text">
+                Chrome may unload background tabs to save memory; keep this on
+                if those tabs should still be eligible.
+              </span>
+            </span>
+          </label>
 
-        <label class="check-field">
-          <input v-model="deleteRestoredArchiveRecords" type="checkbox" />
-          <span>Remove restored records from Archive</span>
-        </label>
+          <label class="field">
+            <span class="field-label">Excluded domains</span>
+            <textarea
+              v-model="excludedDomainsText"
+              rows="6"
+              placeholder="example.com&#10;*.example.com"
+            />
+            <span class="help-text">
+              Enter one domain per line. Use example.com for an exact hostname
+              or *.example.com for subdomains.
+            </span>
+          </label>
+        </fieldset>
 
-        <label class="field">
-          <span>Schedule interval hours</span>
-          <input
-            v-model="scheduleIntervalHours"
-            min="1"
-            step="1"
-            type="number"
-            inputmode="numeric"
-          />
-        </label>
+        <fieldset class="settings-section">
+          <legend>When cleanup runs</legend>
 
-        <label class="field">
-          <span>Excluded domains</span>
-          <textarea
-            v-model="excludedDomainsText"
-            rows="6"
-            placeholder="example.com"
-          />
-        </label>
+          <label class="check-field">
+            <input v-model="scheduledCleanupEnabled" type="checkbox" />
+            <span>Enable scheduled cleanup</span>
+          </label>
+
+          <label
+            class="field"
+            :class="{ 'field-disabled': !scheduledCleanupEnabled }"
+          >
+            <span class="field-label">Execution interval</span>
+            <span class="input-with-suffix">
+              <input
+                v-model="scheduleIntervalHours"
+                :disabled="!scheduledCleanupEnabled"
+                :min="SCHEDULE_INTERVAL_MIN_HOURS"
+                :max="SCHEDULE_INTERVAL_MAX_HOURS"
+                step="1"
+                type="number"
+                inputmode="numeric"
+                required
+              />
+              <span class="input-suffix">hours</span>
+            </span>
+            <span class="help-text">
+              Used only when scheduled cleanup is enabled.
+            </span>
+          </label>
+        </fieldset>
+
+        <fieldset class="settings-section">
+          <legend>Archive behavior</legend>
+
+          <label class="check-field">
+            <input v-model="deleteRestoredArchiveRecords" type="checkbox" />
+            <span class="check-copy">
+              <span>Remove restored records from Archive</span>
+              <span class="help-text">
+                When a tab restores successfully, remove that saved record
+                instead of keeping it marked as restored.
+              </span>
+            </span>
+          </label>
+        </fieldset>
 
         <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
         <div class="actions">

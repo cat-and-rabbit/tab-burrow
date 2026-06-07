@@ -61,6 +61,11 @@ Responsibilities:
 - Edit excluded domains.
 - Choose whether restored records are removed from Archive after successful restore.
 - Configure safety options.
+- Group controls by the user's decision: what counts as old, when cleanup runs,
+  and Archive behavior.
+- Disable the schedule interval control whenever scheduled cleanup is off.
+- Pair hour inputs with visible unit suffixes and helper text for specialized
+  concepts such as discarded tabs and restore-time Archive removal.
 - Show successful saves as temporary bottom-center toast notifications that slide up on entry and slide down on exit.
 - Be declared as the manifest `options_page` so Chrome exposes it from standard extension Options entry points, including the extension action right-click menu.
 

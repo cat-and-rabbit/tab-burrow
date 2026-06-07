@@ -92,8 +92,31 @@ p {
 
 .form {
   display: grid;
-  gap: 18px;
+  gap: 22px;
   margin-top: 18px;
+}
+
+.settings-section {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0 0 22px;
+  border: 0;
+  border-bottom: 1px solid #d8dee6;
+}
+
+.settings-section:last-of-type {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.settings-section legend {
+  margin: 0 0 10px;
+  padding: 0;
+  color: #24313d;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
 }
 
 .field {
@@ -101,12 +124,21 @@ p {
   gap: 6px;
   color: #24313d;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 500;
+}
+
+.field-label {
+  color: #24313d;
+  font-weight: 600;
+}
+
+.field-disabled {
+  color: #6a7785;
 }
 
 .check-field {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   color: #24313d;
   font-size: 14px;
@@ -116,7 +148,45 @@ p {
 .check-field input {
   width: 16px;
   height: 16px;
+  margin-top: 2px;
   padding: 0;
+}
+
+.check-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.help-text {
+  color: #6a7785;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.input-with-suffix {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.input-with-suffix input {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.input-suffix {
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #b8c2cc;
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+  padding: 0 12px;
+  color: #52616f;
+  background: #edf0f3;
+  font-size: 14px;
+  font-weight: 500;
 }
 
 input,
@@ -127,6 +197,18 @@ textarea {
   padding: 10px 12px;
   color: #17202a;
   background: #ffffff;
+}
+
+input:disabled,
+textarea:disabled {
+  color: #7b8794;
+  background: #edf0f3;
+  cursor: not-allowed;
+}
+
+input:disabled + .input-suffix {
+  color: #7b8794;
+  background: #e3e8ee;
 }
 
 textarea {

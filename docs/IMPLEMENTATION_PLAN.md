@@ -259,6 +259,32 @@ Done when:
 - Each successful Options save displays a temporary bottom-center toast with matching entry and exit motion.
 - The form no longer shows persistent success text below the fields.
 
+## Plan update: Options settings are grouped by task
+
+Date: 2026-06-07
+
+Goal: Reduce Options page cognitive load by keeping dependent and related
+settings together.
+
+Tasks:
+
+- Split Options controls into stale-candidate criteria, scheduled cleanup
+  timing, and Archive behavior sections.
+- Keep "Enable scheduled cleanup" adjacent to its interval control.
+- Disable the schedule interval control when scheduled cleanup is off.
+- Show hour units beside numeric inputs instead of relying only on labels.
+- Add helper text for stale threshold, discarded tabs, excluded domain format,
+  and restore-time Archive removal.
+- Tighten numeric validation so hour fields reject non-whole and out-of-range
+  values before saving.
+- Keep successful saves confirmed by the existing toast feedback.
+
+Done when:
+
+- The Options page presents the three settings groups in order.
+- Disabled scheduled cleanup visibly disables the interval input.
+- Typecheck and unit tests pass.
+
 ## Phase 8: Polish and release preparation
 
 Goal: Make the extension understandable and safe enough to use daily.

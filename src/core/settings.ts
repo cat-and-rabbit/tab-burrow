@@ -18,7 +18,7 @@ export function isAllowedScheme(value: unknown): value is AllowedScheme {
 }
 
 export function isValidStaleThresholdHours(value: unknown): value is number {
-  return isPositiveFiniteNumber(value);
+  return Number.isInteger(value) && isPositiveFiniteNumber(value);
 }
 
 export function isValidSchedulePeriodMinutes(value: unknown): value is number {

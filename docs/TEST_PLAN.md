@@ -50,8 +50,8 @@ Cases:
 
 - Loads defaults when no storage exists.
 - Merges stored partial settings with defaults.
-- Rejects invalid stale threshold.
-- Rejects invalid schedule interval hours.
+- Rejects invalid stale threshold values, including 0, negatives, and decimals.
+- Rejects invalid schedule interval hours, including 0, negatives, and decimals.
 - Converts schedule interval hours to alarm minutes.
 - Merges `deleteRestoredArchiveRecords` and defaults it to false.
 

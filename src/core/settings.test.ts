@@ -65,6 +65,7 @@ describe('settings validation helpers', () => {
     expect(isValidMaxTabsPerRun(50)).toBe(true);
 
     expect(isValidStaleThresholdHours(0)).toBe(false);
+    expect(isValidStaleThresholdHours(1.5)).toBe(false);
     expect(isValidScheduleIntervalHours(1.5)).toBe(false);
     expect(isValidSchedulePeriodMinutes(Number.NaN)).toBe(false);
     expect(isValidMaxTabsPerRun(1.5)).toBe(false);
