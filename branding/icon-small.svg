@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128">
+  <!-- Tab Burrow icon — simplified version (32 / 16px). Single bold arch + solid core. -->
+  <rect x="0" y="0" width="128" height="128" rx="28" fill="#F2EDE3"/>
+  <!-- Bold charcoal arch (thick ring survives 16px) -->
+  <path d="M18 98 V76 A46 46 0 0 1 110 76 V98 Z" fill="#2B333B"/>
+  <!-- Core opening (muted blue accent) -->
+  <path d="M42 98 V87 A22 22 0 0 1 86 87 V98 Z" fill="#1D4F8F"/>
+</svg>
