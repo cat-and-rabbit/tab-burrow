@@ -301,10 +301,10 @@ textarea {
 }
 
 .archive-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 4px;
+  gap: 8px;
   min-width: 0;
   padding-top: 8px;
   border-top: 1px solid #edf0f3;
