@@ -280,3 +280,20 @@ Acceptance criteria:
 - `docs/index.md` links to the privacy policy.
 - `docs/PRIVACY_POLICY.md` has a stable `/privacy-policy/` permalink.
 - README notes that repository Pages source must be set to GitHub Actions.
+
+## Task 18: Add CI for typecheck and unit tests
+
+Prompt for Codex:
+
+```text
+Add a GitHub Actions workflow for continuous integration. It should install
+dependencies with npm ci, then run npm run typecheck and npm test. Keep it
+separate from the GitHub Pages deployment workflow.
+```
+
+Acceptance criteria:
+
+- `.github/workflows/ci.yml` runs on pushes to `dev` and `main`.
+- Pull requests run the same CI checks before merge.
+- The workflow supports manual dispatch.
+- CI runs `npm ci`, `npm run typecheck`, and `npm test`.

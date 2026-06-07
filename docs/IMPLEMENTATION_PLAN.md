@@ -327,6 +327,27 @@ Done when:
 - Disabled scheduled cleanup visibly disables the interval input.
 - Typecheck and unit tests pass.
 
+## Plan update: Continuous integration for regression checks
+
+Date: 2026-06-07
+
+Goal: Run the project's existing TypeScript and unit-test checks automatically
+on GitHub before changes are merged.
+
+Tasks:
+
+- Add a GitHub Actions workflow dedicated to CI, separate from the GitHub Pages
+  deployment workflow.
+- Install dependencies with `npm ci`.
+- Run `npm run typecheck`.
+- Run `npm test`.
+
+Done when:
+
+- Pushes to `dev` or `main` and pull requests run typecheck and unit tests in
+  GitHub Actions.
+- The workflow can also be started manually from GitHub Actions.
+
 ## Phase 8: Polish and release preparation
 
 Goal: Make the extension understandable and safe enough to use daily.
