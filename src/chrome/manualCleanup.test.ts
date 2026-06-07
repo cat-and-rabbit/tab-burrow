@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest';
+import {
+  archiveTabs,
+  runManualArchiveAndClose
+} from './manualCleanup';
+import type { ExtensionStorageArea } from './storageApi';
+import type { TabsRemoveApi } from './tabClosing';
+import { DEFAULT_SETTINGS, STORAGE_KEYS, type StaleCandidate } from '../types';
+
+const ARCHIVED_AT = 1_700_000_000_000;
+const LAST_VIEWED_AT = 1_699_900_000_000;
+
+describe('archiveTabs', () => {
+  it('saves an archive group without closing tabs', async () => {
+    const storage = new FakeStorage();
+    const archiveGroup = await archiveTabs({
+      candidates: [candidate(1)],
+      settings: DEFAULT_SETTINGS,
+      archivedAt: ARCHIVED_AT,
+      storageArea: storage
+    });
+
+    expect(archiveGroup.items.map((item) => item.originalTabId)).toEqual([1]);
+    expect(storage.values[STORAGE_KEYS.archiveGroups]).toEqual([archiveGroup]);
+  });
+});
+
+describe('runManualArchiveAndClose', () => {
+  it('saves the archive before closing tabs and stores the close result', async () => {
+    const events: string[] = [];
+    const storage = new FakeStorage(events);
+    const tabsApi = new FakeTabsRemoveApi(events);
+    const result = await runManualArchiveAndClose({
+      candidates: [candidate(1), candidate(2)],
+      settings: DEFAULT_SETTINGS,
+      archivedAt: ARCHIVED_AT,
+      storageArea: storage,
+      tabsApi
+    });
+
+    expect(events).toEqual(['storage.set', 'tabs.remove:1', 'tabs.remove:2', 'storage.set']);
+    expect(tabsApi.removedTabIds).toEqual([1, 2]);
+    expect(result.closeResult).toEqual({
+      attemptedTabIds: [1, 2],
+      closedTabIds: [1, 2],
+      failed: []
+    });
+    expect(result.closeResultSaved).toBe(true);
+    expect(savedArchiveGroups(storage)[0]?.closeResult).toEqual(result.closeResult);
+  });
+
+  it('does not close tabs when archive save fails', async () => {
+    const storage = new FakeStorage([], new Error('storage unavailable'));
+    const tabsApi = new FakeTabsRemoveApi();
+
+    await expect(
+      runManualArchiveAndClose({
+        candidates: [candidate(1)],
+        settings: DEFAULT_SETTINGS,
+        archivedAt: ARCHIVED_AT,
+        storageArea: storage,
+        tabsApi
+      })
+    ).rejects.toThrow('storage unavailable');
+
+    expect(tabsApi.removedTabIds).toEqual([]);
+  });
+
+  it('preserves archive records and reports partial close failures', async () => {
+    const storage = new FakeStorage();
+    const tabsApi = new FakeTabsRemoveApi(
+      [],
+      new Map([[2, new Error('Tab already closed')]])
+    );
+    const result = await runManualArchiveAndClose({
+      candidates: [candidate(1), candidate(2)],
+      settings: DEFAULT_SETTINGS,
+      archivedAt: ARCHIVED_AT,
+      storageArea: storage,
+      tabsApi
+    });
+
+    expect(result.closeResult).toEqual({
+      attemptedTabIds: [1, 2],
+      closedTabIds: [1],
+      failed: [{ tabId: 2, message: 'Tab already closed' }]
+    });
+    expect(savedArchiveGroups(storage)[0]?.items.map((item) => item.originalTabId)).toEqual([
+      1,
+      2
+    ]);
+    expect(savedArchiveGroups(storage)[0]?.closeResult).toEqual(result.closeResult);
+  });
+});
+
+class FakeStorage implements ExtensionStorageArea {
+  values: Record<string, unknown> = {};
+  private setCalls = 0;
+
+  constructor(
+    private readonly events: string[] = [],
+    private readonly failFirstSet?: Error
+  ) {}
+
+  async get(key: string): Promise<Record<string, unknown>> {
+    return { [key]: this.values[key] };
+  }
+
+  async set(items: Record<string, unknown>): Promise<void> {
+    this.events.push('storage.set');
+    this.setCalls += 1;
+
+    if (this.failFirstSet !== undefined && this.setCalls === 1) {
+      throw this.failFirstSet;
+    }
+
+    this.values = {
+      ...this.values,
+      ...items
+    };
+  }
+}
+
+class FakeTabsRemoveApi implements TabsRemoveApi {
+  removedTabIds: number[] = [];
+
+  constructor(
+    private readonly events: string[] = [],
+    private readonly failures = new Map<number, Error>()
+  ) {}
+
+  async remove(tabId: number): Promise<void> {
+    this.events.push(`tabs.remove:${tabId}`);
+    this.removedTabIds.push(tabId);
+
+    const failure = this.failures.get(tabId);
+    if (failure !== undefined) {
+      throw failure;
+    }
+  }
+}
+
+function savedArchiveGroups(storage: FakeStorage): Array<{
+  items: Array<{ originalTabId: number }>;
+  closeResult?: unknown;
+}> {
+  return storage.values[STORAGE_KEYS.archiveGroups] as Array<{
+    items: Array<{ originalTabId: number }>;
+    closeResult?: unknown;
+  }>;
+}
+
+function candidate(tabId: number): StaleCandidate {
+  return {
+    tab: {
+      id: tabId,
+      windowId: 1,
+      index: tabId,
+      url: `https://example.com/${tabId}`,
+      title: `Example ${tabId}`,
+      active: false,
+      pinned: false,
+      audible: false,
+      incognito: false,
+      discarded: false,
+      lastAccessed: LAST_VIEWED_AT
+    },
+    ageMs: ARCHIVED_AT - LAST_VIEWED_AT,
+    lastViewedAt: LAST_VIEWED_AT
+  };
+}

@@ -1,0 +1,217 @@
+# Architecture
+
+## Overview
+
+The extension has four main areas:
+
+1. Background service worker
+2. Popup UI
+3. Options UI
+4. Archive UI
+
+The business logic should be shared and testable. Chrome API calls should be isolated behind adapter modules.
+
+```text
+Chrome tabs API
+  ↓
+Tab adapter
+  ↓
+Pure stale-candidate logic
+  ↓
+Popup preview / scheduled runner
+  ↓
+Archive storage
+  ↓
+Tabs close API
+```
+
+## Manifest V3 components
+
+### Background service worker
+
+Responsibilities:
+
+- Handle extension installation.
+- Initialize default settings.
+- Register or clear alarms based on settings.
+- Run scheduled cleanup when alarms fire.
+- Provide message handlers for UI pages.
+
+The service worker should not contain UI-specific rendering code.
+
+### Popup page
+
+Responsibilities:
+
+- Load current settings.
+- Ask background or service layer for stale tab preview.
+- Display candidates and skipped/protected tabs.
+- Let the user run "Archive and close".
+- Link to archive page and options page.
+
+### Options page
+
+Responsibilities:
+
+- Edit stale threshold.
+- Toggle scheduled cleanup.
+- Set schedule interval.
+- Edit excluded domains.
+- Configure safety options.
+
+### Archive page
+
+Responsibilities:
+
+- Display archive groups.
+- Search/filter archive records later.
+- Restore a single tab.
+- Restore all tabs in a group.
+- Delete archive records.
+
+## Suggested source layout
+
+```text
+src/
+  background/
+    serviceWorker.ts
+    alarms.ts
+    messageHandlers.ts
+  chrome/
+    tabsApi.ts
+    storageApi.ts
+  core/
+    staleTabs.ts
+    archive.ts
+    domainRules.ts
+    time.ts
+  types/
+    settings.ts
+    archive.ts
+    tab.ts
+  ui/
+    popup/
+      main.ts
+      App.vue
+    options/
+      main.ts
+      App.vue
+    archive/
+      main.ts
+      App.vue
+  test/
+    fixtures.ts
+```
+
+## Core flow: manual cleanup
+
+```text
+User opens popup
+  ↓
+Load settings
+  ↓
+Query all tabs
+  ↓
+Map Chrome tabs into internal NormalizedTab objects
+  ↓
+Run findStaleTabCandidates(tabs, settings, now)
+  ↓
+Show preview
+  ↓
+User clicks Archive and close
+  ↓
+Write ArchiveGroup to chrome.storage.local
+  ↓
+Close archived tab IDs with chrome.tabs.remove()
+  ↓
+Show result summary
+```
+
+## Core flow: scheduled cleanup
+
+```text
+Alarm fires
+  ↓
+Load settings
+  ↓
+If scheduled cleanup disabled, exit
+  ↓
+Query all tabs
+  ↓
+Run stale candidate selection
+  ↓
+Apply maxTabsPerRun
+  ↓
+Archive candidates
+  ↓
+Close archived candidates
+  ↓
+Save run summary
+```
+
+Scheduled cleanup must be opt-in and conservative. It should use the same candidate selection function as manual cleanup.
+
+If scheduled cleanup is disabled, the alarm runner exits before querying tabs or writing archive records.
+
+## Important implementation boundary
+
+Do not call Chrome APIs directly from pure business logic. Use normalized inputs.
+
+Example:
+
+```ts
+export interface NormalizedTab {
+  id: number;
+  windowId: number;
+  index: number;
+  url?: string;
+  title?: string;
+  favIconUrl?: string;
+  active: boolean;
+  pinned: boolean;
+  audible: boolean;
+  incognito: boolean;
+  discarded: boolean;
+  lastAccessed?: number;
+}
+```
+
+Then test `findStaleTabCandidates()` with ordinary objects.
+
+## Candidate selection rules
+
+A tab is a stale candidate when all of the following are true:
+
+- It has a valid tab ID.
+- It has a URL.
+- The URL scheme is allowed.
+- It is not protected by user settings.
+- It has `lastAccessed` or a reliable fallback timestamp.
+- Its last viewed time is older than the threshold.
+- The current run limit has not been exceeded.
+
+A tab is skipped when it is protected or unsupported. Store a skip reason for preview/debugging.
+
+Recommended skip reasons:
+
+- `active-tab`
+- `pinned-tab`
+- `audible-tab`
+- `incognito-tab`
+- `unsupported-scheme`
+- `excluded-domain`
+- `missing-last-accessed`
+- `last-normal-tab-in-window`
+- `not-old-enough`
+
+## Error handling
+
+Archive-first behavior is mandatory.
+
+- If archive write fails, do not close tabs.
+- If tab close partly fails, preserve archive records and show a partial failure summary.
+- If restore fails for a tab, show the failed URL and keep the record.
+
+## Browser compatibility note
+
+The MVP targets Chrome. Do not claim full Firefox/Edge support until tested. The code may be organized so browser-specific adapters can be added later.

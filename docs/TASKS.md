@@ -1,0 +1,158 @@
+# Codex Task Backlog
+
+Use these tasks one at a time. After each task, run tests/typecheck and update docs if behavior changes.
+
+## Task 1: Create project skeleton
+
+Prompt for Codex:
+
+```text
+Create a Chrome Manifest V3 extension project using Vite, Vue 3, and TypeScript. Add popup, options, archive page, and background service worker entry points. Do not implement cleanup behavior yet. Add npm scripts for dev, build, typecheck, and test. Keep AGENTS.md and docs unchanged except for adding setup notes to README if needed.
+```
+
+Acceptance criteria:
+
+- `npm run build` works.
+- `npm run typecheck` works.
+- Extension can be loaded unpacked in Chrome.
+- Popup shows a placeholder page.
+
+## Task 2: Define types and default settings
+
+Prompt for Codex:
+
+```text
+Implement the core TypeScript types described in docs/DATA_MODEL.md. Add DEFAULT_SETTINGS and storage key constants. Add unit tests for default settings shape and basic validation helpers. Do not call Chrome tab closing APIs.
+```
+
+Acceptance criteria:
+
+- Settings and archive types compile.
+- Defaults match docs.
+- Tests pass.
+
+## Task 3: Implement stale candidate selection
+
+Prompt for Codex:
+
+```text
+Implement findStaleTabCandidates(tabs, settings, now) as a pure function. It should return candidates and skipped tabs with reasons. Follow docs/ARCHITECTURE.md and docs/DATA_MODEL.md. Add unit tests for threshold, active, pinned, audible, incognito, unsupported scheme, excluded domain, missing lastAccessed, and maxTabsPerRun behavior.
+```
+
+Acceptance criteria:
+
+- No Chrome API is used in the core function.
+- All listed tests pass.
+- The active tab is never a candidate by default.
+
+## Task 4: Implement Chrome tab adapter
+
+Prompt for Codex:
+
+```text
+Create a Chrome tabs adapter that calls chrome.tabs.query({}) and maps raw tabs into NormalizedTab. The adapter should not decide which tabs are stale. It should only fetch and normalize data. Add safe handling for missing tab id/url/lastAccessed.
+```
+
+Acceptance criteria:
+
+- Adapter is isolated under src/chrome or equivalent.
+- Core tests still do not depend on Chrome.
+- Popup can display scanned tab count.
+
+## Task 5: Implement settings storage
+
+Prompt for Codex:
+
+```text
+Implement settings load/save using chrome.storage.local. Merge stored settings with DEFAULT_SETTINGS so new settings keys are added safely after updates. Add options page UI for staleThresholdHours and excludedDomains first.
+```
+
+Acceptance criteria:
+
+- Settings persist.
+- Invalid threshold values are rejected or corrected.
+- Popup preview uses stored settings.
+
+## Task 6: Build manual preview popup
+
+Prompt for Codex:
+
+```text
+Build the popup preview. It should show stale candidate count, skipped count, and a list of candidate tabs with title, hostname, URL, and last viewed age. Add a disabled or guarded Archive and close button if archive/close is not implemented yet.
+```
+
+Acceptance criteria:
+
+- Opening popup does not close tabs.
+- Candidate list is understandable.
+- Skipped reasons can be inspected or summarized.
+
+## Task 7: Implement archive storage
+
+Prompt for Codex:
+
+```text
+Implement archive group creation and storage using chrome.storage.local. Store URL, title, favicon URL, lastAccessed, archivedAt, original tab id/window/index. Do not close tabs in this task. Add archive page that lists stored groups.
+```
+
+Acceptance criteria:
+
+- Archive groups can be saved and displayed.
+- No tab is closed by this task.
+- Archive data does not include page content.
+
+## Task 8: Implement archive-before-close manual cleanup
+
+Prompt for Codex:
+
+```text
+Implement the manual Archive and close action. It must save the archive group first. Only after storage succeeds, close the corresponding tabs with chrome.tabs.remove(). Capture success/failure summary. If storage fails, do not close any tabs.
+```
+
+Acceptance criteria:
+
+- Archive-before-close ordering is clear in code.
+- Closing is only triggered by explicit user action.
+- Failures are reported.
+
+## Task 9: Implement restore
+
+Prompt for Codex:
+
+```text
+Implement restore for individual archive items and whole archive groups using chrome.tabs.create({ url }). Mark restored items with restoredAt but do not delete archive records automatically.
+```
+
+Acceptance criteria:
+
+- User can restore one tab.
+- User can restore a group.
+- Restored state is visible.
+
+## Task 10: Implement scheduled cleanup
+
+Prompt for Codex:
+
+```text
+Implement opt-in scheduled cleanup using chrome.alarms. Add settings for scheduledCleanupEnabled and schedulePeriodMinutes. Scheduled cleanup must use the same candidate selection and archive-before-close flow as manual cleanup, respect maxTabsPerRun, and write a last run summary.
+```
+
+Acceptance criteria:
+
+- No alarm runs unless enabled.
+- Alarm is created/cleared when settings change.
+- Scheduled cleanup respects all safety exclusions.
+
+## Task 11: Add safety and privacy review
+
+Prompt for Codex:
+
+```text
+Review the implementation against docs/SECURITY_PRIVACY.md. Confirm there is no telemetry, no external network transmission, no page content collection, and no broad host permissions. Add or update tests for protected tabs and archive-before-close behavior.
+```
+
+Acceptance criteria:
+
+- Security/privacy checklist is updated.
+- Permissions are minimal.
+- Tests cover protected tabs.

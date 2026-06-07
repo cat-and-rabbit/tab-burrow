@@ -1,0 +1,129 @@
+import {
+  DEFAULT_SETTINGS,
+  type AllowedScheme,
+  type Settings
+} from '../types/settings';
+
+const ALLOWED_SCHEMES: readonly AllowedScheme[] = ['http:', 'https:'];
+
+export type StoredSettings = Partial<Omit<Settings, 'archiveBeforeClose'>> & {
+  archiveBeforeClose?: unknown;
+};
+
+export function isAllowedScheme(value: unknown): value is AllowedScheme {
+  return (
+    typeof value === 'string' &&
+    ALLOWED_SCHEMES.includes(value as AllowedScheme)
+  );
+}
+
+export function isValidStaleThresholdHours(value: unknown): value is number {
+  return isPositiveFiniteNumber(value);
+}
+
+export function isValidSchedulePeriodMinutes(value: unknown): value is number {
+  return isPositiveFiniteNumber(value);
+}
+
+export function isValidMaxTabsPerRun(value: unknown): value is number {
+  return Number.isInteger(value) && isPositiveFiniteNumber(value);
+}
+
+export function normalizeExcludedDomains(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  const normalized = value
+    .filter((domain): domain is string => typeof domain === 'string')
+    .map((domain) => domain.trim().toLowerCase())
+    .filter(Boolean);
+
+  return [...new Set(normalized)];
+}
+
+export function normalizeAllowedSchemes(value: unknown): AllowedScheme[] {
+  if (!Array.isArray(value)) {
+    return [...DEFAULT_SETTINGS.allowedSchemes];
+  }
+
+  const normalized = value.filter(isAllowedScheme);
+  return normalized.length > 0
+    ? [...new Set(normalized)]
+    : [...DEFAULT_SETTINGS.allowedSchemes];
+}
+
+export function mergeSettingsWithDefaults(stored: unknown): Settings {
+  if (!isRecord(stored)) {
+    return cloneDefaultSettings();
+  }
+
+  return {
+    staleThresholdHours: isValidStaleThresholdHours(stored.staleThresholdHours)
+      ? stored.staleThresholdHours
+      : DEFAULT_SETTINGS.staleThresholdHours,
+    manualPreviewRequired: booleanOrDefault(
+      stored.manualPreviewRequired,
+      DEFAULT_SETTINGS.manualPreviewRequired
+    ),
+    scheduledCleanupEnabled: booleanOrDefault(
+      stored.scheduledCleanupEnabled,
+      DEFAULT_SETTINGS.scheduledCleanupEnabled
+    ),
+    schedulePeriodMinutes: isValidSchedulePeriodMinutes(
+      stored.schedulePeriodMinutes
+    )
+      ? stored.schedulePeriodMinutes
+      : DEFAULT_SETTINGS.schedulePeriodMinutes,
+    excludePinned: booleanOrDefault(
+      stored.excludePinned,
+      DEFAULT_SETTINGS.excludePinned
+    ),
+    excludeActive: booleanOrDefault(
+      stored.excludeActive,
+      DEFAULT_SETTINGS.excludeActive
+    ),
+    excludeAudible: booleanOrDefault(
+      stored.excludeAudible,
+      DEFAULT_SETTINGS.excludeAudible
+    ),
+    excludeIncognito: booleanOrDefault(
+      stored.excludeIncognito,
+      DEFAULT_SETTINGS.excludeIncognito
+    ),
+    allowedSchemes: normalizeAllowedSchemes(stored.allowedSchemes),
+    excludedDomains: normalizeExcludedDomains(stored.excludedDomains),
+    keepLastNormalTabInWindow: booleanOrDefault(
+      stored.keepLastNormalTabInWindow,
+      DEFAULT_SETTINGS.keepLastNormalTabInWindow
+    ),
+    maxTabsPerRun: isValidMaxTabsPerRun(stored.maxTabsPerRun)
+      ? stored.maxTabsPerRun
+      : DEFAULT_SETTINGS.maxTabsPerRun,
+    archiveBeforeClose: true,
+    includeDiscardedTabs: booleanOrDefault(
+      stored.includeDiscardedTabs,
+      DEFAULT_SETTINGS.includeDiscardedTabs
+    )
+  };
+}
+
+function cloneDefaultSettings(): Settings {
+  return {
+    ...DEFAULT_SETTINGS,
+    allowedSchemes: [...DEFAULT_SETTINGS.allowedSchemes],
+    excludedDomains: [...DEFAULT_SETTINGS.excludedDomains]
+  };
+}
+
+function isPositiveFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+function booleanOrDefault(value: unknown, fallback: boolean): boolean {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}

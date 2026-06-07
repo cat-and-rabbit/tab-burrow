@@ -1,0 +1,122 @@
+# Requirements
+
+## Product name
+
+Working name: **Old Tab Archiver**
+
+Avoid naming the product "OneTab" or implying official compatibility. The extension may provide a OneTab-like archive flow, but it should be independent.
+
+## Purpose
+
+Users often leave many tabs open. Some tabs are still useful, while others have not been viewed for days or weeks. This extension helps reduce tab clutter by archiving and closing tabs that have not been viewed for a user-defined period.
+
+## Core decision
+
+Use **last viewed time** as the aging criterion.
+
+For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. This value means the last time the tab became active in its window. It is not page interaction time.
+
+## MVP scope
+
+### Must have
+
+- User can configure the stale threshold, initially in hours or days.
+- User can run cleanup manually from the popup.
+- Extension lists stale tab candidates before closing them.
+- Extension archives tab metadata before closing tabs.
+- Extension closes selected stale tabs after archiving succeeds.
+- User can view archived groups.
+- User can restore individual archived tabs.
+- User can restore an entire archive group.
+- User can delete archived records.
+- Pinned, active, audible, special-scheme, and incognito tabs are excluded by default.
+
+### Should have
+
+- User can exclude domains.
+- User can choose whether to include discarded tabs.
+- User can choose whether to keep the last normal tab in each window.
+- User can set a maximum number of tabs processed in one run.
+- User can see why each candidate was selected.
+- User can see why excluded tabs were skipped.
+
+### Later
+
+- Opt-in scheduled cleanup using `chrome.alarms`.
+- Auto-clean mode with conservative limits.
+- Import/export archive JSON.
+- Restore group into a new window.
+- Open all tabs from an archive group.
+- Search archived tabs.
+- Archive retention cleanup.
+- Tab group-aware restore.
+
+## Explicit non-goals for MVP
+
+- Do not integrate directly with OneTab storage.
+- Do not inspect page content.
+- Do not detect unsaved form input with content scripts.
+- Do not require broad host permissions.
+- Do not sync tab archives to an external server.
+- Do not run analytics or telemetry.
+
+## User stories
+
+### Manual cleanup
+
+As a user, I want to click the extension icon and see old tab candidates, so that I can confirm what will be closed before anything happens.
+
+Acceptance criteria:
+
+- Candidate list shows title, URL/domain, last viewed time, and age.
+- Candidate list excludes protected tabs by default.
+- No tab closes until the user clicks the explicit action button.
+
+### Archive and close
+
+As a user, I want old tabs to be saved before closing, so that I can restore them later if I need them.
+
+Acceptance criteria:
+
+- Archive record is written before `chrome.tabs.remove()` is called.
+- If archive write fails, no tabs are closed.
+- If closing fails for some tabs, the archive record still marks what happened.
+
+### Restore
+
+As a user, I want to restore archived tabs, so that the cleanup is reversible.
+
+Acceptance criteria:
+
+- User can restore one tab.
+- User can restore all tabs in a group.
+- Restored records remain visible unless the user deletes them or a later setting says to remove restored records.
+
+### Scheduled cleanup
+
+As a user, I want the extension to periodically clean old tabs, so that I do not need to remember to do it.
+
+Acceptance criteria:
+
+- Scheduled cleanup is disabled by default.
+- User explicitly enables it.
+- Schedule uses a user-visible interval.
+- Scheduled run should not close tabs without archiving first.
+- Scheduled run should respect the same exclusions as manual cleanup.
+
+## Default settings
+
+Recommended initial defaults:
+
+- staleThresholdHours: 72
+- manualPreviewRequired: true
+- scheduledCleanupEnabled: false
+- schedulePeriodMinutes: 1440
+- excludePinned: true
+- excludeActive: true
+- excludeAudible: true
+- excludeIncognito: true
+- allowedSchemes: `http:`, `https:`
+- keepLastNormalTabInWindow: true
+- maxTabsPerRun: 50
+- archiveBeforeClose: true

@@ -1,0 +1,152 @@
+# Implementation Plan
+
+## Phase 0: Project setup
+
+Goal: Create a maintainable Chrome MV3 extension project.
+
+Tasks:
+
+- Create Vite + Vue 3 + TypeScript project.
+- Add Manifest V3 configuration.
+- Add popup, options, archive, and background entry points.
+- Add Vitest or equivalent unit test setup.
+- Add basic lint/typecheck scripts.
+
+Done when:
+
+- Extension can be loaded as an unpacked extension in Chrome.
+- Popup opens without errors.
+- Typecheck and tests can run.
+
+## Phase 1: Core tab-aging logic
+
+Goal: Implement stale tab detection as pure logic.
+
+Tasks:
+
+- Define `NormalizedTab`, `Settings`, candidate, skip reason types.
+- Implement URL scheme and domain helpers.
+- Implement `findStaleTabCandidates(tabs, settings, now)`.
+- Unit test active/pinned/audible/incognito/scheme/domain/threshold cases.
+
+Done when:
+
+- Candidate selection is fully testable without Chrome APIs.
+- No tab closing code exists in this phase.
+
+## Phase 2: Chrome API adapters
+
+Goal: Connect core logic to Chrome tabs and storage APIs safely.
+
+Tasks:
+
+- Implement `getAllTabs()` wrapper around `chrome.tabs.query({})`.
+- Normalize raw Chrome tabs.
+- Implement settings load/save with defaults.
+- Implement archive group load/save.
+
+Done when:
+
+- Popup can show a real candidate count.
+- No tabs are closed yet.
+
+## Phase 3: Manual preview UI
+
+Goal: Give the user confidence before closing anything.
+
+Tasks:
+
+- Popup displays candidate tabs.
+- Popup displays skipped tab count and optional reasons.
+- Popup has clear CTA: "Archive and close".
+- Popup links to options and archive pages.
+
+Done when:
+
+- User can inspect what would be closed.
+- Manual cleanup action is visible but can still be disabled until Phase 4.
+
+## Phase 4: Archive and close
+
+Goal: Implement reversible cleanup.
+
+Tasks:
+
+- Create `createArchiveGroupFromCandidates()`.
+- Save archive group before tab removal.
+- Call `chrome.tabs.remove(tabIds)` only after successful archive write.
+- Save close result summary.
+- Display success/failure summary in popup.
+
+Done when:
+
+- Old tabs can be archived and closed manually.
+- Archive data exists before closing.
+- Partial failures are visible.
+
+## Phase 5: Archive page and restore
+
+Goal: Make cleanup reversible.
+
+Tasks:
+
+- Display archive groups.
+- Restore one tab using `chrome.tabs.create({ url })`.
+- Restore all tabs in a group.
+- Mark restored items with `restoredAt`.
+- Delete individual archive groups.
+
+Done when:
+
+- A user can restore tabs after cleanup.
+
+## Phase 6: Options page
+
+Goal: Make behavior configurable.
+
+Tasks:
+
+- Edit stale threshold.
+- Edit excluded domains.
+- Toggle scheduled cleanup.
+- Edit schedule interval.
+- Toggle safety exclusions where appropriate.
+- Validate values.
+
+Done when:
+
+- Settings persist and affect popup preview.
+
+## Phase 7: Scheduled cleanup
+
+Goal: Add opt-in automation.
+
+Tasks:
+
+- Use `chrome.alarms` for periodic runs.
+- Create/clear alarm based on settings.
+- Run the same candidate selection and archive-close flow.
+- Limit number of tabs processed per run.
+- Store last scheduled run summary.
+
+Done when:
+
+- Scheduled cleanup runs only when enabled.
+- It follows the same safety rules as manual cleanup.
+
+## Phase 8: Polish and release preparation
+
+Goal: Make the extension understandable and safe enough to use daily.
+
+Tasks:
+
+- Add onboarding copy.
+- Add empty states.
+- Add error messages.
+- Add import/export JSON if needed.
+- Add README usage guide.
+- Prepare Chrome Web Store privacy disclosure draft if publishing.
+
+Done when:
+
+- A non-developer user can understand what the extension will do before enabling it.

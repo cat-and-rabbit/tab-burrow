@@ -1,0 +1,102 @@
+# Security and Privacy
+
+## Privacy position
+
+This extension handles sensitive browsing metadata. It must be designed as a local-only tool.
+
+## Data collected
+
+MVP archive records may store:
+
+- URL
+- Page title
+- Favicon URL
+- Last viewed time
+- Archived time
+- Original tab/window/index metadata
+- Restore timestamp
+
+MVP must not store:
+
+- Page body text
+- Form inputs
+- Cookies
+- Screenshots
+- User account identifiers from pages
+- Analytics identifiers
+
+## Network policy
+
+- Do not send archive data to any server.
+- Do not add analytics.
+- Do not add telemetry.
+- Do not fetch remote configuration.
+
+## Permission policy
+
+Use the minimum permissions needed.
+
+MVP permissions:
+
+```json
+{
+  "permissions": ["tabs", "storage", "alarms"]
+}
+```
+
+Do not add broad `host_permissions` for the MVP.
+
+## Why `tabs` permission is needed
+
+The extension needs to read URL/title/favicon metadata and close selected tabs. Without tab metadata, the user cannot safely preview what will be archived.
+
+## Incognito policy
+
+Do not process incognito tabs by default.
+
+If incognito support is ever added:
+
+- It must be opt-in.
+- It must have separate clear wording.
+- It should not mix incognito archive records with normal records unless the user explicitly accepts it.
+
+## Archive-before-close policy
+
+This is mandatory.
+
+```text
+Save archive group
+  ↓ if successful
+Close tabs
+```
+
+Never reverse this order.
+
+## User control
+
+- Manual cleanup requires explicit user action.
+- Scheduled cleanup is disabled by default.
+- User can exclude domains.
+- User can delete archive data.
+- User can restore archived tabs.
+
+## Known limitations
+
+The MVP does not inspect page content. Therefore it cannot reliably know whether a page contains unsaved form input.
+
+To detect unsaved form input, the extension would need content scripts and broader permissions. That is intentionally out of scope for the MVP.
+
+## Implementation review checklist
+
+Reviewed on 2026-06-07 for the current MVP implementation.
+
+- Manifest permissions are limited to `tabs`, `storage`, and `alarms`.
+- The manifest does not declare `host_permissions`, `content_scripts`, or `externally_connectable`.
+- Production source does not use `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, or `EventSource`.
+- Production source does not include analytics or telemetry integrations.
+- Archive records are created from tab metadata only: URL, title, favicon URL, last viewed time, archived time, and original tab/window/index metadata.
+- Archive records do not include page body text, form inputs, cookies, screenshots, or analytics identifiers.
+- Protected tabs are covered by tests for active, pinned, audible, and incognito tabs.
+- Archive-before-close ordering is covered by tests that assert storage write happens before tab removal.
+- Archive save failure is covered by tests that assert no tab removal is attempted.
+- Scheduled cleanup is disabled by default and exits before tab query when disabled.

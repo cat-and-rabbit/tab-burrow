@@ -1,0 +1,98 @@
+# Test Plan
+
+## Testing principle
+
+Do not test tab closing by closing real user tabs in automated tests. Extract business logic into pure functions and mock Chrome API adapters.
+
+## Unit tests
+
+### Candidate selection
+
+Test `findStaleTabCandidates()`.
+
+Cases:
+
+- Returns old inactive normal HTTP tab as candidate.
+- Returns old inactive normal HTTPS tab as candidate.
+- Skips active tab when `excludeActive` is true.
+- Skips pinned tab when `excludePinned` is true.
+- Skips audible tab when `excludeAudible` is true.
+- Skips incognito tab when `excludeIncognito` is true.
+- Skips `chrome://`, `chrome-extension://`, `about:`, `file:`, and unsupported URLs by default.
+- Skips excluded domain.
+- Skips missing `lastAccessed`.
+- Skips not-old-enough tab.
+- Applies `maxTabsPerRun`.
+- Preserves deterministic ordering.
+
+### Domain rules
+
+Cases:
+
+- Exact hostname match.
+- Case-insensitive matching.
+- Leading/trailing spaces are normalized.
+- Invalid domain patterns do not crash.
+
+### Archive creation
+
+Cases:
+
+- Creates group with stable shape.
+- Includes URL/title/favicon/lastAccessed/archivedAt/window/index.
+- Does not include page content.
+- Handles missing title by falling back to URL.
+
+### Settings
+
+Cases:
+
+- Loads defaults when no storage exists.
+- Merges stored partial settings with defaults.
+- Rejects invalid stale threshold.
+- Rejects invalid schedule interval.
+
+## Integration-style tests with mocks
+
+### Archive-before-close
+
+Mock `storage.set` and `tabs.remove`.
+
+Cases:
+
+- If archive save succeeds, close is called with expected tab IDs.
+- If archive save fails, close is not called.
+- If close fails, archive record remains saved and result shows failure.
+
+### Scheduled runner
+
+Cases:
+
+- Does nothing when scheduled cleanup is disabled.
+- Runs when enabled.
+- Uses maxTabsPerRun.
+- Uses same candidate selection as manual cleanup.
+
+## Manual test checklist
+
+Use a separate Chrome profile for manual testing.
+
+1. Load unpacked extension.
+2. Open several test tabs.
+3. Pin one tab.
+4. Play audio in one tab if possible.
+5. Open a special URL such as `chrome://extensions`.
+6. Set threshold very low for testing.
+7. Open popup and confirm candidate/skipped lists.
+8. Run archive and close.
+9. Confirm archived tabs closed.
+10. Open archive page.
+11. Restore one tab.
+12. Restore a group.
+13. Add excluded domain and confirm it is skipped.
+14. Enable scheduled cleanup and confirm alarm setup.
+15. Disable scheduled cleanup and confirm alarm is cleared.
+
+## Regression tests
+
+Add tests whenever a bug is found. If Codex repeats a mistake, update AGENTS.md or the relevant docs with a concrete rule.

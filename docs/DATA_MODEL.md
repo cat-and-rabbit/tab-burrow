@@ -1,0 +1,190 @@
+# Data Model
+
+## Settings
+
+```ts
+export interface Settings {
+  staleThresholdHours: number;
+  manualPreviewRequired: boolean;
+  scheduledCleanupEnabled: boolean;
+  schedulePeriodMinutes: number;
+  excludePinned: boolean;
+  excludeActive: boolean;
+  excludeAudible: boolean;
+  excludeIncognito: boolean;
+  allowedSchemes: Array<'http:' | 'https:'>;
+  excludedDomains: string[];
+  keepLastNormalTabInWindow: boolean;
+  maxTabsPerRun: number;
+  archiveBeforeClose: true;
+  includeDiscardedTabs: boolean;
+}
+```
+
+Recommended default:
+
+```ts
+export const DEFAULT_SETTINGS: Settings = {
+  staleThresholdHours: 72,
+  manualPreviewRequired: true,
+  scheduledCleanupEnabled: false,
+  schedulePeriodMinutes: 1440,
+  excludePinned: true,
+  excludeActive: true,
+  excludeAudible: true,
+  excludeIncognito: true,
+  allowedSchemes: ['http:', 'https:'],
+  excludedDomains: [],
+  keepLastNormalTabInWindow: true,
+  maxTabsPerRun: 50,
+  archiveBeforeClose: true,
+  includeDiscardedTabs: true,
+};
+```
+
+## Normalized tab
+
+Use this instead of passing raw Chrome tabs into core logic.
+
+```ts
+export interface NormalizedTab {
+  id: number;
+  windowId: number;
+  index: number;
+  url?: string;
+  title?: string;
+  favIconUrl?: string;
+  active: boolean;
+  pinned: boolean;
+  audible: boolean;
+  incognito: boolean;
+  discarded: boolean;
+  lastAccessed?: number;
+}
+```
+
+## Candidate result
+
+```ts
+export type SkipReason =
+  | 'active-tab'
+  | 'pinned-tab'
+  | 'audible-tab'
+  | 'incognito-tab'
+  | 'unsupported-scheme'
+  | 'excluded-domain'
+  | 'missing-last-accessed'
+  | 'last-normal-tab-in-window'
+  | 'not-old-enough'
+  | 'run-limit-exceeded';
+
+export interface StaleCandidate {
+  tab: NormalizedTab;
+  ageMs: number;
+  lastViewedAt: number;
+}
+
+export interface SkippedTab {
+  tab: NormalizedTab;
+  reason: SkipReason;
+}
+
+export interface CandidateScanResult {
+  candidates: StaleCandidate[];
+  skipped: SkippedTab[];
+  scannedAt: number;
+}
+```
+
+## Archive group
+
+Store one cleanup run as one group. This makes restore and deletion easier.
+
+```ts
+export interface ArchiveGroup {
+  id: string;
+  createdAt: number;
+  source: 'manual' | 'scheduled';
+  thresholdHours: number;
+  title: string;
+  items: ArchiveItem[];
+  closeResult?: CloseResult;
+}
+
+export interface ArchiveItem {
+  id: string;
+  originalTabId: number;
+  url: string;
+  title: string;
+  favIconUrl?: string;
+  lastAccessed: number;
+  archivedAt: number;
+  originalWindowId: number;
+  originalIndex: number;
+  restoredAt?: number;
+}
+
+export interface CloseResult {
+  attemptedTabIds: number[];
+  closedTabIds: number[];
+  failed: Array<{
+    tabId: number;
+    message: string;
+  }>;
+}
+```
+
+## Storage keys
+
+```ts
+export const STORAGE_KEYS = {
+  settings: 'settings',
+  archiveGroups: 'archiveGroups',
+  lastRunSummary: 'lastRunSummary',
+} as const;
+```
+
+## Last run summary
+
+Store the most recent cleanup run summary for popup/options/archive status.
+
+```ts
+export interface LastRunSummary {
+  id: string;
+  source: 'manual' | 'scheduled';
+  ranAt: number;
+  status: 'completed' | 'no-candidates' | 'failed';
+  scannedTabCount: number;
+  candidateCount: number;
+  skippedCount: number;
+  archivedTabCount: number;
+  closedTabCount: number;
+  failedCloseCount: number;
+  message?: string;
+}
+```
+
+## Storage strategy
+
+For the MVP, use `chrome.storage.local`.
+
+Notes:
+
+- Keep archive data compact.
+- Consider retention cleanup later.
+- Consider export/import before deleting old archive data automatically.
+- Do not store page content.
+
+## Domain matching
+
+Store excluded domains as user-entered strings, then normalize them.
+
+Examples:
+
+```text
+example.com
+*.example.com
+mail.google.com
+```
+
+MVP may support exact hostname matching first. Wildcards can be a later task if needed.
