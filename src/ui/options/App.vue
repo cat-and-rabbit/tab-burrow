@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { loadSettings, saveSettings } from '../../chrome/storageApi';
 import {
   isValidScheduleIntervalHours,
@@ -20,8 +20,10 @@ const includeDiscardedTabs = ref(true);
 const deleteRestoredArchiveRecords = ref(false);
 const excludedDomainsText = ref('');
 const settings = ref<Settings | undefined>();
-const statusMessage = ref<string | undefined>();
+const toastMessage = ref<string | undefined>();
+const toastId = ref(0);
 const errorMessage = ref<string | undefined>();
+let toastTimer: number | undefined;
 
 onMounted(async () => {
   try {
@@ -35,13 +37,17 @@ onMounted(async () => {
   }
 });
 
+onBeforeUnmount(() => {
+  dismissToast();
+});
+
 async function handleSubmit(): Promise<void> {
   if (settings.value === undefined) {
     return;
   }
 
-  statusMessage.value = undefined;
   errorMessage.value = undefined;
+  dismissToast();
 
   const threshold = Number(staleThresholdHours.value);
   if (!isValidStaleThresholdHours(threshold)) {
@@ -76,7 +82,7 @@ async function handleSubmit(): Promise<void> {
       )
     });
     setFormValues(savedSettings);
-    statusMessage.value = 'Saved.';
+    showToast('Saved.');
   } catch (error) {
     errorMessage.value =
       error instanceof Error ? error.message : 'Unable to save settings.';
@@ -96,6 +102,28 @@ function setFormValues(nextSettings: Settings): void {
   deleteRestoredArchiveRecords.value =
     nextSettings.deleteRestoredArchiveRecords;
   excludedDomainsText.value = nextSettings.excludedDomains.join('\n');
+}
+
+function showToast(message: string): void {
+  clearToastTimer();
+  toastId.value += 1;
+  toastMessage.value = message;
+  toastTimer = window.setTimeout(() => {
+    toastMessage.value = undefined;
+    toastTimer = undefined;
+  }, 2400);
+}
+
+function clearToastTimer(): void {
+  if (toastTimer !== undefined) {
+    window.clearTimeout(toastTimer);
+    toastTimer = undefined;
+  }
+}
+
+function dismissToast(): void {
+  clearToastTimer();
+  toastMessage.value = undefined;
 }
 </script>
 
@@ -153,10 +181,6 @@ function setFormValues(nextSettings: Settings): void {
         </label>
 
         <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
-        <p v-if="statusMessage" class="success" role="status">
-          {{ statusMessage }}
-        </p>
-
         <div class="actions">
           <button class="primary-button" type="submit" :disabled="isSaving">
             {{ isSaving ? 'Saving...' : 'Save' }}
@@ -164,5 +188,12 @@ function setFormValues(nextSettings: Settings): void {
         </div>
       </form>
     </section>
+    <div class="toast-viewport" aria-live="polite" aria-atomic="true">
+      <Transition name="toast-slide">
+        <p v-if="toastMessage" :key="toastId" class="toast" role="status">
+          {{ toastMessage }}
+        </p>
+      </Transition>
+    </div>
   </main>
 </template>

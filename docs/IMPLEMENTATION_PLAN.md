@@ -240,6 +240,25 @@ Done when:
 - Users edit scheduled cleanup cadence in hours.
 - The alarm still receives minute-based `delayInMinutes` and `periodInMinutes`.
 
+## Plan update: Options save feedback uses toast
+
+Date: 2026-06-07
+
+Goal: Make Options save feedback recognizable on every save without leaving
+persistent inline text below the form.
+
+Tasks:
+
+- Replace persistent inline successful-save text with a temporary bottom-center toast.
+- Animate the toast so it slides up from below the viewport and slides back down when dismissed.
+- Ensure repeated saves show a fresh notification even when the saved message is unchanged.
+- Update requirements and architecture docs for the new Options save feedback behavior.
+
+Done when:
+
+- Each successful Options save displays a temporary bottom-center toast with matching entry and exit motion.
+- The form no longer shows persistent success text below the fields.
+
 ## Phase 8: Polish and release preparation
 
 Goal: Make the extension understandable and safe enough to use daily.

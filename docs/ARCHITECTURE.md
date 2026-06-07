@@ -61,6 +61,7 @@ Responsibilities:
 - Edit excluded domains.
 - Choose whether restored records are removed from Archive after successful restore.
 - Configure safety options.
+- Show successful saves as temporary bottom-center toast notifications that slide up on entry and slide down on exit.
 - Be declared as the manifest `options_page` so Chrome exposes it from standard extension Options entry points, including the extension action right-click menu.
 
 ### Archive page

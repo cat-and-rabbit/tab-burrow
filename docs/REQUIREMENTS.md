@@ -34,6 +34,7 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - Pinned, active, audible, special-scheme, and incognito tabs are excluded by default.
 - Opening the Archive page after action cleanup should reuse an already-open Archive tab and activate it instead of creating duplicate tabs.
 - The Options page should be declared in the manifest so Chrome exposes it from the extension Options entry, including the extension action right-click menu.
+- The Options page should confirm successful saves with a temporary toast notification that slides in from the bottom center, not persistent inline text below the form.
 
 ### Should have
 
@@ -139,6 +140,17 @@ Acceptance criteria:
 - Schedule uses a user-visible interval in hours, matching the stale threshold unit.
 - Scheduled run should not close tabs without archiving first.
 - Scheduled run should respect the same exclusions as manual cleanup.
+
+### Options save feedback
+
+As a user, I want each settings save to show a temporary toast from the bottom center of the page, so that repeated saves are easy to recognize without adding persistent content below the form.
+
+Acceptance criteria:
+
+- A successful save shows a temporary toast notification at the bottom center of the page.
+- The toast enters by sliding up from below the viewport and exits by sliding back down.
+- Repeated saves should show a fresh notification even when the message text is the same.
+- Successful save feedback should not remain as persistent inline text below the form controls.
 
 ## Default settings
 

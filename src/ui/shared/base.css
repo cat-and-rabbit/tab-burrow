@@ -171,6 +171,49 @@ textarea {
   font-size: 14px;
 }
 
+.toast-viewport {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 10;
+  display: grid;
+  justify-items: center;
+  width: min(360px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  margin: 0;
+  border: 1px solid #276749;
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: #ffffff;
+  background: #276749;
+  box-shadow: 0 10px 24px rgb(23 32 42 / 18%);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.toast-slide-enter-active,
+.toast-slide-leave-active {
+  transition:
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.toast-slide-enter-from,
+.toast-slide-leave-to {
+  opacity: 0;
+  transform: translateY(calc(100% + 32px));
+}
+
+.toast-slide-enter-to,
+.toast-slide-leave-from {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 .preview-block {
   margin-top: 18px;
 }
