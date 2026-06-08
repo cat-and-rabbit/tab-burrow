@@ -6,7 +6,16 @@ import { runScheduledCleanup } from './scheduledCleanup';
 
 export const SCHEDULED_CLEANUP_ALARM_NAME = 'scheduled-cleanup';
 
+export interface ScheduledCleanupAlarm {
+  periodInMinutes?: number;
+}
+
+type MaybePromise<T> = Promise<T> | T;
+
 export interface AlarmsApi {
+  get(
+    name: string
+  ): MaybePromise<ScheduledCleanupAlarm | undefined>;
   create(
     name: string,
     alarmInfo: { delayInMinutes: number; periodInMinutes: number }
@@ -23,7 +32,12 @@ export async function configureScheduledCleanupAlarm(
     return;
   }
 
-  alarmsApi.create(SCHEDULED_CLEANUP_ALARM_NAME, {
+  const existingAlarm = await alarmsApi.get(SCHEDULED_CLEANUP_ALARM_NAME);
+  if (existingAlarm?.periodInMinutes === settings.schedulePeriodMinutes) {
+    return;
+  }
+
+  await alarmsApi.create(SCHEDULED_CLEANUP_ALARM_NAME, {
     delayInMinutes: settings.schedulePeriodMinutes,
     periodInMinutes: settings.schedulePeriodMinutes
   });

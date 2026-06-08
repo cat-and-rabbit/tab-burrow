@@ -1,4 +1,5 @@
 import { findStaleTabCandidates } from '../core/staleTabs';
+import { createId } from '../core/id';
 import type { ExtensionStorageArea } from './storageApi';
 import { loadSettings, saveLastRunSummary } from './storageApi';
 import { getAllTabs, type NormalizedChromeTabsResult } from './tabsApi';
@@ -104,12 +105,4 @@ function buildLastRunSummary(input: Omit<LastRunSummary, 'id' | 'source'>): Last
     source: 'scheduled',
     ...input
   };
-}
-
-function createId(prefix: string): string {
-  if (globalThis.crypto?.randomUUID !== undefined) {
-    return `${prefix}-${globalThis.crypto.randomUUID()}`;
-  }
-
-  return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }

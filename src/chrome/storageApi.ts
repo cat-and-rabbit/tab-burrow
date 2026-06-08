@@ -27,8 +27,17 @@ export interface ArchiveStorageOptions {
   now?: number;
 }
 
+interface ArchiveStorageLockManager {
+  request<T>(name: string, callback: () => Promise<T> | T): Promise<T>;
+}
+
+interface NavigatorWithArchiveLocks {
+  locks?: ArchiveStorageLockManager;
+}
+
 const ARCHIVE_GROUP_KEY_PREFIX = 'archiveGroup:';
 const ARCHIVE_GROUP_SEARCH_KEY_PREFIX = 'archiveGroupSearch:';
+const ARCHIVE_STORAGE_LOCK_NAME = 'tab-burrow-archive';
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export async function loadSettings(
@@ -148,7 +157,88 @@ export async function saveArchiveGroup(
   storageArea = getLocalStorageArea(),
   options: ArchiveStorageOptions = {}
 ): Promise<ArchiveGroup> {
-  const prunedIndex = await pruneArchiveStorage(options, storageArea, 1);
+  return withArchiveStorageLock(() =>
+    saveArchiveGroupUnlocked(archiveGroup, storageArea, options)
+  );
+}
+
+export async function replaceArchiveGroup(
+  archiveGroup: ArchiveGroup,
+  storageArea = getLocalStorageArea()
+): Promise<ArchiveGroup[]> {
+  return withArchiveStorageLock(async () => {
+    await replaceArchiveGroupUnlocked(archiveGroup, storageArea);
+
+    return loadArchiveGroups(storageArea);
+  });
+}
+
+export async function deleteArchiveGroup(
+  groupId: string,
+  storageArea = getLocalStorageArea()
+): Promise<ArchiveGroup[]> {
+  return withArchiveStorageLock(async () => {
+    await deleteArchiveGroupRecordUnlocked(groupId, storageArea);
+
+    return loadArchiveGroups(storageArea);
+  });
+}
+
+export async function deleteArchiveGroupRecord(
+  groupId: string,
+  storageArea = getLocalStorageArea()
+): Promise<void> {
+  await withArchiveStorageLock(() =>
+    deleteArchiveGroupRecordUnlocked(groupId, storageArea)
+  );
+}
+
+export async function deleteArchiveItem(
+  groupId: string,
+  itemId: string,
+  storageArea = getLocalStorageArea()
+): Promise<ArchiveGroup[]> {
+  return deleteArchiveItems(groupId, [itemId], storageArea);
+}
+
+export async function deleteArchiveItems(
+  groupId: string,
+  itemIds: readonly string[],
+  storageArea = getLocalStorageArea()
+): Promise<ArchiveGroup[]> {
+  return withArchiveStorageLock(async () => {
+    await deleteArchiveItemsFromGroupUnlocked(groupId, itemIds, storageArea);
+
+    return loadArchiveGroups(storageArea);
+  });
+}
+
+export async function deleteArchiveItemsFromGroup(
+  groupId: string,
+  itemIds: readonly string[],
+  storageArea = getLocalStorageArea()
+): Promise<ArchiveGroup | undefined> {
+  return withArchiveStorageLock(() =>
+    deleteArchiveItemsFromGroupUnlocked(groupId, itemIds, storageArea)
+  );
+}
+
+export async function pruneArchiveStorage(
+  options: ArchiveStorageOptions = {},
+  storageArea = getLocalStorageArea(),
+  incomingGroupCount = 0
+): Promise<ArchiveGroupIndex> {
+  return withArchiveStorageLock(() =>
+    pruneArchiveStorageUnlocked(options, storageArea, incomingGroupCount)
+  );
+}
+
+async function saveArchiveGroupUnlocked(
+  archiveGroup: ArchiveGroup,
+  storageArea: ExtensionStorageArea,
+  options: ArchiveStorageOptions
+): Promise<ArchiveGroup> {
+  const prunedIndex = await pruneArchiveStorageUnlocked(options, storageArea, 1);
   const nextArchiveGroupIndex = upsertArchiveGroupIndexEntry(
     prunedIndex,
     archiveGroup,
@@ -165,10 +255,10 @@ export async function saveArchiveGroup(
   return archiveGroup;
 }
 
-export async function replaceArchiveGroup(
+async function replaceArchiveGroupUnlocked(
   archiveGroup: ArchiveGroup,
-  storageArea = getLocalStorageArea()
-): Promise<ArchiveGroup[]> {
+  storageArea: ExtensionStorageArea
+): Promise<void> {
   const archiveGroupIndex = await loadArchiveGroupIndex(storageArea);
   const nextArchiveGroupIndex = upsertArchiveGroupIndexEntry(
     archiveGroupIndex,
@@ -182,22 +272,11 @@ export async function replaceArchiveGroup(
       createArchiveGroupSearchDocument(archiveGroup),
     [STORAGE_KEYS.archiveGroupIndex]: nextArchiveGroupIndex
   });
-
-  return loadArchiveGroups(storageArea);
 }
 
-export async function deleteArchiveGroup(
+async function deleteArchiveGroupRecordUnlocked(
   groupId: string,
-  storageArea = getLocalStorageArea()
-): Promise<ArchiveGroup[]> {
-  await deleteArchiveGroupRecord(groupId, storageArea);
-
-  return loadArchiveGroups(storageArea);
-}
-
-export async function deleteArchiveGroupRecord(
-  groupId: string,
-  storageArea = getLocalStorageArea()
+  storageArea: ExtensionStorageArea
 ): Promise<void> {
   const archiveGroupIndex = await loadArchiveGroupIndex(storageArea);
   const nextArchiveGroupIndex = removeArchiveGroupIdsFromIndex(
@@ -211,28 +290,10 @@ export async function deleteArchiveGroupRecord(
   await removeArchiveGroupKeys([groupId], storageArea);
 }
 
-export async function deleteArchiveItem(
-  groupId: string,
-  itemId: string,
-  storageArea = getLocalStorageArea()
-): Promise<ArchiveGroup[]> {
-  return deleteArchiveItems(groupId, [itemId], storageArea);
-}
-
-export async function deleteArchiveItems(
+async function deleteArchiveItemsFromGroupUnlocked(
   groupId: string,
   itemIds: readonly string[],
-  storageArea = getLocalStorageArea()
-): Promise<ArchiveGroup[]> {
-  await deleteArchiveItemsFromGroup(groupId, itemIds, storageArea);
-
-  return loadArchiveGroups(storageArea);
-}
-
-export async function deleteArchiveItemsFromGroup(
-  groupId: string,
-  itemIds: readonly string[],
-  storageArea = getLocalStorageArea()
+  storageArea: ExtensionStorageArea
 ): Promise<ArchiveGroup | undefined> {
   const itemIdSet = new Set(itemIds);
   const archiveGroup = await loadArchiveGroup(groupId, storageArea);
@@ -247,7 +308,7 @@ export async function deleteArchiveItemsFromGroup(
   };
 
   if (nextArchiveGroup.items.length === 0) {
-    await deleteArchiveGroupRecord(groupId, storageArea);
+    await deleteArchiveGroupRecordUnlocked(groupId, storageArea);
     return undefined;
   }
 
@@ -268,9 +329,9 @@ export async function deleteArchiveItemsFromGroup(
   return nextArchiveGroup;
 }
 
-export async function pruneArchiveStorage(
+async function pruneArchiveStorageUnlocked(
   options: ArchiveStorageOptions = {},
-  storageArea = getLocalStorageArea(),
+  storageArea: ExtensionStorageArea,
   incomingGroupCount = 0
 ): Promise<ArchiveGroupIndex> {
   const archiveGroupIndex = await loadArchiveGroupIndex(storageArea);
@@ -297,6 +358,18 @@ export async function pruneArchiveStorage(
   return nextArchiveGroupIndex;
 }
 
+async function withArchiveStorageLock<T>(
+  operation: () => Promise<T> | T
+): Promise<T> {
+  const lockManager = getArchiveStorageLockManager();
+
+  if (lockManager === undefined) {
+    return operation();
+  }
+
+  return lockManager.request(ARCHIVE_STORAGE_LOCK_NAME, operation);
+}
+
 export async function loadLastRunSummary(
   storageArea = getLocalStorageArea()
 ): Promise<LastRunSummary | undefined> {
@@ -319,6 +392,14 @@ export async function saveLastRunSummary(
 
 function getLocalStorageArea(): ExtensionStorageArea {
   return chrome.storage.local as ExtensionStorageArea;
+}
+
+function getArchiveStorageLockManager(): ArchiveStorageLockManager | undefined {
+  const navigatorWithLocks = globalThis.navigator as
+    | NavigatorWithArchiveLocks
+    | undefined;
+
+  return navigatorWithLocks?.locks;
 }
 
 function archiveGroupStorageKey(groupId: string): string {

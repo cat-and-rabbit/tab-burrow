@@ -25,6 +25,7 @@ const MAX_ARCHIVE_GROUPS_MAX = 10000;
 const isLoading = ref(true);
 const isSaving = ref(false);
 const staleThresholdHours = ref('72');
+const manualPreviewRequired = ref(false);
 const scheduledCleanupEnabled = ref(false);
 const scheduleIntervalHours = ref('24');
 const includeDiscardedTabs = ref(true);
@@ -120,6 +121,7 @@ async function handleSubmit(): Promise<void> {
     const savedSettings = await saveSettings({
       ...settings.value,
       staleThresholdHours: threshold,
+      manualPreviewRequired: manualPreviewRequired.value,
       scheduledCleanupEnabled: scheduledCleanupEnabled.value,
       schedulePeriodMinutes,
       includeDiscardedTabs: includeDiscardedTabs.value,
@@ -143,6 +145,7 @@ async function handleSubmit(): Promise<void> {
 function setFormValues(nextSettings: Settings): void {
   settings.value = nextSettings;
   staleThresholdHours.value = String(nextSettings.staleThresholdHours);
+  manualPreviewRequired.value = nextSettings.manualPreviewRequired;
   scheduledCleanupEnabled.value = nextSettings.scheduledCleanupEnabled;
   scheduleIntervalHours.value = String(
     schedulePeriodMinutesToHours(nextSettings.schedulePeriodMinutes)
@@ -261,6 +264,17 @@ function dismissToast(): void {
 
         <fieldset class="settings-section">
           <legend>When cleanup runs</legend>
+
+          <label class="check-field">
+            <input v-model="manualPreviewRequired" type="checkbox" />
+            <span class="check-copy">
+              <span>Preview before manual cleanup</span>
+              <span class="help-text">
+                Left-clicking the extension icon opens the preview popup before
+                Archive and close.
+              </span>
+            </span>
+          </label>
 
           <label class="check-field">
             <input v-model="scheduledCleanupEnabled" type="checkbox" />

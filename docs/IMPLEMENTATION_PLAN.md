@@ -168,6 +168,30 @@ Done when:
   `archive.html`.
 - Unit tests cover action cleanup, no-candidate, failure, and listener behavior.
 
+## Plan update: Manual preview setting controls action popup
+
+Date: 2026-06-09
+
+Goal: Finish the manual preview setting so the existing popup preview is
+reachable without changing the default one-click cleanup behavior.
+
+Tasks:
+
+- Keep the manifest action free of a static `default_popup`.
+- Add a runtime action popup configuration path using `chrome.action.setPopup`.
+- Set `popup.html` when `manualPreviewRequired` is true, and clear the popup
+  when it is false.
+- Reconfigure the popup on service worker startup, extension lifecycle events,
+  and settings changes.
+- Expose `manualPreviewRequired` in the Options page.
+- Update requirements, architecture, task planning, and test plan docs.
+
+Done when:
+
+- The default left-click flow still runs Archive and close directly.
+- Enabling manual preview makes the extension action open the preview popup.
+- Unit tests cover runtime popup configuration and settings-change updates.
+
 ## Phase 5: Archive page and restore
 
 Goal: Make cleanup reversible.
@@ -282,6 +306,30 @@ Done when:
 - Users edit scheduled cleanup cadence in hours.
 - The alarm still receives minute-based `delayInMinutes` and `periodInMinutes`.
 
+## Plan update: Scheduled alarm keeps existing cadence
+
+Date: 2026-06-09
+
+Goal: Prevent Chrome startup, extension lifecycle events, or unchanged Options
+saves from postponing the next scheduled cleanup run.
+
+Tasks:
+
+- Check for an existing `scheduled-cleanup` alarm before creating one.
+- Preserve the existing alarm when its `periodInMinutes` matches the configured
+  `schedulePeriodMinutes`.
+- Recreate the alarm only when it is missing or the configured interval changes.
+- Keep disabling scheduled cleanup as the path that clears the alarm.
+- Add regression tests for unchanged and changed alarm periods.
+- Update requirements, architecture, task planning, and test plan docs.
+
+Done when:
+
+- Reconfiguring scheduled cleanup with the same interval does not reset the
+  existing alarm.
+- Changing the interval still updates the alarm cadence.
+- Unit tests cover alarm preservation and replacement behavior.
+
 ## Plan update: Options save feedback uses toast
 
 Date: 2026-06-07
@@ -387,6 +435,31 @@ Done when:
   permissions.
 - TypeScript typecheck and unit tests pass.
 
+## Plan update: Archive index writes are serialized
+
+Date: 2026-06-09
+
+Goal: Prevent concurrent archive writes from overwriting each other's compact
+index updates.
+
+Tasks:
+
+- Wrap archive index write operations in
+  `navigator.locks.request("tab-burrow-archive", ...)` when the Locks API is
+  available.
+- Keep the existing behavior as a fallback when the Locks API is unavailable.
+- Split storage adapter write flows into locked public functions and unlocked
+  internal helpers to avoid nested lock requests.
+- Add a regression test that starts concurrent archive saves and verifies both
+  groups remain indexed.
+- Update architecture, task planning, and test plan docs.
+
+Done when:
+
+- Concurrent archive saves are serialized through the archive lock.
+- The split-key archive index still preserves newest-first ordering.
+- Existing archive-before-close failure behavior remains covered by tests.
+
 ## Plan update: Lazy archive page loading
 
 Date: 2026-06-08
@@ -482,4 +555,41 @@ Done when:
   actions.
 - Search metadata is local-only and derived only from stored archive metadata.
 - Missing search documents for older archives are migrated or safely backfilled.
+- TypeScript typecheck and unit tests pass.
+
+## Plan update: Low-priority polish findings
+
+Date: 2026-06-09
+
+Goal: Triage small implementation and future-scalability findings without
+expanding MVP behavior prematurely.
+
+Investigation:
+
+- Archive search currently keeps the empty-query Archive load summary-first, but
+  each non-empty query reads every `archiveGroupSearch:<groupId>` document in a
+  batched storage call before matching.
+- Group restore currently restores every item in the group by issuing one
+  `chrome.tabs.create({ url })` call per archive item.
+- ID generation was duplicated between archive group/item creation and
+  scheduled cleanup summaries.
+- User-facing UI text is currently English-only.
+
+Tasks:
+
+- Move shared prefixed ID generation into a core helper and use it from archive
+  creation and scheduled cleanup summaries.
+- Add unit tests for the shared ID helper's `crypto.randomUUID` and fallback
+  paths.
+- Record future search-index work for large archives where all search
+  documents per query becomes too expensive.
+- Record future bulk-restore controls, such as batching, rate limiting, or
+  restoring a large group into a new window.
+- Record i18n/localization as non-MVP future polish.
+
+Done when:
+
+- ID generation no longer has duplicate implementations.
+- Search, large restore, and i18n follow-up work is tracked in requirements and
+  tasks without changing current MVP behavior.
 - TypeScript typecheck and unit tests pass.

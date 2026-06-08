@@ -77,6 +77,11 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - Import/export archive JSON.
 - Restore group into a new window.
 - Open all tabs from an archive group.
+- Batch or rate-limit large group restores so restoring a very large archive
+  group does not open an unbounded number of tabs in one burst.
+- Add a prefix or inverted index for archive search if archive counts grow large
+  enough that loading every search document per query becomes too expensive.
+- Add localization/i18n for user-facing extension text.
 - Tab group-aware restore.
 
 ## Explicit non-goals for MVP
@@ -87,22 +92,32 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - Do not require broad host permissions.
 - Do not sync tab archives to an external server.
 - Do not run analytics or telemetry.
+- Do not require localization/i18n for the MVP.
 
 ## User stories
 
 ### Extension action cleanup
 
-As a user, I want to left-click the extension icon to archive and close stale
-tabs immediately, then see the Archive page, so that cleanup is one gesture and
-restoration is close at hand.
+As a user, I want to choose whether left-clicking the extension icon archives
+and closes stale tabs immediately or opens a preview first, so that I can balance
+one-gesture cleanup with confirmation before a destructive action.
 
 Acceptance criteria:
 
-- The manifest action does not declare `default_popup`; left-click is handled by the service worker.
-- The action handler loads settings, scans tabs, runs candidate selection, and calls the same archive-before-close flow used by other cleanup paths.
-- If no stale candidates are found, no empty archive group is written and the Archive page still opens.
+- The manifest action does not declare `default_popup`.
+- `manualPreviewRequired` defaults to false.
+- When `manualPreviewRequired` is false, the service worker clears the runtime
+  action popup, left-click runs Archive and close immediately, and the Archive
+  page opens or activates after cleanup finishes or fails.
+- When `manualPreviewRequired` is true, the service worker sets the runtime
+  action popup to `popup.html`, and left-click opens the preview before the user
+  chooses Archive and close.
+- The direct action handler loads settings, scans tabs, runs candidate
+  selection, and calls the same archive-before-close flow used by other cleanup
+  paths.
+- If no stale candidates are found during direct action cleanup, no empty
+  archive group is written and the Archive page still opens.
 - Before closing, tabs are checked again and protected tabs are skipped if their state changed after the action click.
-- The action opens or activates the Archive page after cleanup finishes or fails.
 
 ### Archive and close
 
@@ -197,7 +212,9 @@ Acceptance criteria:
 - If the Archive page is already open, action cleanup activates that tab instead of creating a new one.
 - If the existing tab is in another normal window, the extension should focus that window when Chrome allows it.
 - If the Archive page is not already open, the extension opens one new Archive tab.
-- The extension action does not open a popup UI on left-click.
+- With manual preview disabled, the extension action does not open a popup UI
+  on left-click.
+- With manual preview enabled, the extension action opens the preview popup.
 - The manifest declares `options_page: "options.html"` so Chrome exposes the Options page from extension management surfaces and the extension action right-click menu.
 
 ### Scheduled cleanup
@@ -210,6 +227,11 @@ Acceptance criteria:
 - User explicitly enables it.
 - Schedule uses a user-visible interval in hours, matching the stale threshold unit.
 - The schedule interval control is only editable when scheduled cleanup is enabled.
+- Re-initializing the service worker, starting Chrome, installing/updating the
+  extension, or saving unchanged settings should not reset the next scheduled
+  run when an existing alarm already uses the configured interval.
+- Changing the schedule interval should replace the existing scheduled cleanup
+  alarm with the new interval.
 - Scheduled run should not close tabs without archiving first.
 - Scheduled run should respect the same exclusions as manual cleanup.
 

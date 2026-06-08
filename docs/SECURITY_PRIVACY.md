@@ -112,7 +112,8 @@ Reviewed on 2026-06-07 for the current MVP implementation.
 
 - Manifest permissions are limited to `tabs`, `storage`, `alarms`, and
   `unlimitedStorage`.
-- The manifest action does not declare `default_popup`; action clicks are handled by the service worker.
+- The manifest action does not declare `default_popup`; the service worker
+  configures a runtime popup only when `manualPreviewRequired` is enabled.
 - The manifest does not declare `host_permissions`, `content_scripts`, or `externally_connectable`.
 - Production source does not use `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, or `EventSource`.
 - Production source does not include analytics or telemetry integrations.

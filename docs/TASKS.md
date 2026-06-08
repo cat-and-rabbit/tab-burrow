@@ -141,6 +141,10 @@ Acceptance criteria:
 
 - No alarm runs unless enabled.
 - Alarm is created/cleared when settings change.
+- Existing enabled alarms are preserved when the configured interval has not
+  changed.
+- Existing enabled alarms are replaced only when the configured interval
+  changes.
 - User edits the schedule interval in hours.
 - Scheduled cleanup respects all safety exclusions.
 
@@ -213,7 +217,10 @@ tests for the new behavior.
 
 Acceptance criteria:
 
-- Left-clicking the extension action runs Archive and close instead of opening popup UI.
+- With `manualPreviewRequired` off, left-clicking the extension action runs
+  Archive and close instead of opening popup UI.
+- With `manualPreviewRequired` on, the runtime action popup is `popup.html` and
+  left-click opens the preview popup.
 - Archive page opens or activates after cleanup finishes or fails.
 - No empty archive group is saved when there are no candidates.
 - Archive-before-close ordering and close-time revalidation are preserved.
@@ -397,4 +404,133 @@ Acceptance criteria:
 - Unit tests cover search matching, search storage synchronization, missing
   search-document migration/backfill, Archive search UI behavior, and
   archive-before-close failure handling for search-document write failures.
+- `npm run typecheck` and `npm test` pass.
+
+## Task 22: Wire manual preview setting to action popup
+
+Prompt for Codex:
+
+```text
+Finish the manualPreviewRequired setting. Keep the manifest action without a
+static default_popup, but use chrome.action.setPopup at runtime: popup.html when
+manualPreviewRequired is true, and no popup when false. Expose the setting in
+Options. Update settings-change handling so saving Options immediately switches
+between preview and direct Archive-and-close behavior. Update docs and tests.
+```
+
+Acceptance criteria:
+
+- `manualPreviewRequired` remains false by default.
+- Options exposes "Preview before manual cleanup".
+- Runtime action popup is set to `popup.html` when manual preview is enabled.
+- Runtime action popup is cleared when manual preview is disabled.
+- Direct left-click Archive-and-close remains the default behavior.
+- Unit tests cover popup configuration and settings-change updates.
+- `npm run typecheck` and `npm test` pass.
+
+## Task 23: Serialize archive index writes
+
+Prompt for Codex:
+
+```text
+Use navigator.locks to serialize archive storage write paths that read and
+update archiveGroupIndex, including save, replace, delete, item delete, and
+prune operations. Keep a fallback for environments without the Locks API. Add a
+regression test for concurrent archive saves so compact index entries are not
+lost.
+```
+
+Acceptance criteria:
+
+- Archive index write paths request the `tab-burrow-archive` lock when
+  `navigator.locks` is available.
+- Concurrent archive saves preserve both group records and index entries.
+- The fallback path still works when the Locks API is unavailable.
+- Existing archive-before-close failure behavior remains intact.
+- Unit tests cover the concurrent save regression.
+- `npm run typecheck` and `npm test` pass.
+
+## Task 24: Share prefixed ID generation
+
+Prompt for Codex:
+
+```text
+Remove duplicated createId implementations by introducing a shared core helper
+for prefixed IDs. Use it from archive group/item creation and scheduled cleanup
+summary creation. Add focused unit tests for the crypto.randomUUID path and the
+fallback path.
+```
+
+Acceptance criteria:
+
+- Archive group IDs, archive item IDs, and scheduled run IDs use the shared
+  helper.
+- The generated ID format remains `<prefix>-<unique suffix>`.
+- Unit tests cover the crypto and fallback branches.
+- `npm run typecheck` and `npm test` pass.
+
+## Task 25: Add scalable Archive search index
+
+Prompt for Codex:
+
+```text
+Improve Archive search for very large archives. The current search path reads
+every per-group search document for each non-empty query. Add a prefix or
+inverted index so common typing interactions do not load all search documents
+for archives with thousands of groups. Preserve local-only metadata and keep the
+empty-query Archive view summary-first.
+```
+
+Acceptance criteria:
+
+- Non-empty search queries no longer need to read every
+  `archiveGroupSearch:<groupId>` document for every query.
+- Search remains local-only and derived only from archived tab metadata.
+- Search still matches group title, tab title, URL, and hostname.
+- Missing or legacy search metadata is migrated or backfilled safely.
+- Unit tests cover index creation, update/delete synchronization, migration, and
+  query behavior.
+- `npm run typecheck` and `npm test` pass.
+
+## Task 26: Add controlled large-group restore
+
+Prompt for Codex:
+
+```text
+Improve whole-group restore for large archive groups. Add controls such as
+batching, rate limiting, user confirmation for large groups, or restoring the
+group into a new window so a large restore does not open an unbounded number of
+tabs in one burst. Preserve partial-failure reporting and restore-time archive
+record behavior.
+```
+
+Acceptance criteria:
+
+- Large group restore has an explicit control path instead of issuing unbounded
+  tab creation in one burst.
+- Restore one item and normal small-group restore behavior remain simple.
+- Partial failures are still reported and failed records remain stored.
+- `deleteRestoredArchiveRecords` still deletes only successful restores.
+- Unit tests cover large-group restore behavior and partial failures.
+- `npm run typecheck` and `npm test` pass.
+
+## Task 27: Add localization support
+
+Prompt for Codex:
+
+```text
+Add a localization/i18n strategy for user-facing extension text. Keep the MVP's
+current English strings as the default locale, then introduce a maintainable
+message catalog and update popup, Options, Archive, and extension metadata to
+read from it.
+```
+
+Acceptance criteria:
+
+- English remains the default locale.
+- User-facing strings are moved into a message catalog or Chrome i18n messages
+  where appropriate.
+- Popup, Options, Archive, and manifest-visible extension text use the chosen
+  localization path.
+- Tests or build checks cover missing message keys where practical.
 - `npm run typecheck` and `npm test` pass.

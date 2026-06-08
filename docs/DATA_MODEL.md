@@ -32,6 +32,11 @@ whole hours.
 positive numbers. The Options UI currently accepts stale thresholds from 1 to
 8760 hours and scheduled cleanup intervals from 1 to 720 hours.
 
+`manualPreviewRequired` controls the extension action's runtime popup. When it
+is false, the service worker clears the action popup and left-click performs
+direct Archive and close. When it is true, the service worker sets the action
+popup to `popup.html` so the user sees the preview first.
+
 Recommended default:
 
 ```ts
@@ -269,6 +274,11 @@ Migration from the legacy `archiveGroups` array should be idempotent:
 - Write `archiveGroupIndex`.
 - Keep archive-before-close behavior fail-closed while migrating.
 - Remove or ignore the legacy key only after the split-key layout is verified.
+
+Archive write paths that read and update `archiveGroupIndex` should be
+serialized with the `tab-burrow-archive` Locks API lock when available. This
+prevents overlapping save, replace, delete, restore, and prune operations from
+dropping compact index updates.
 
 ## Last run summary
 

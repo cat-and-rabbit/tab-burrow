@@ -33,7 +33,8 @@ Responsibilities:
 
 - Handle extension installation.
 - Initialize default settings.
-- Register or clear alarms based on settings.
+- Configure the runtime action popup from `manualPreviewRequired`.
+- Register, preserve, replace, or clear alarms based on settings.
 - Listen for extension action clicks.
 - Run action cleanup and open the Archive page after the run.
 - Run scheduled cleanup when alarms fire.
@@ -45,17 +46,20 @@ The service worker should not contain UI-specific rendering code.
 
 Responsibilities:
 
-- Load current settings.
-- Query current tabs.
-- Run stale candidate selection.
-- Run "Archive and close" when stale candidates exist.
-- Open the archive page through a Chrome API wrapper that reuses an existing Archive tab when one is already open.
+- Keep the manifest action free of a static `default_popup`.
+- Set the runtime action popup to `popup.html` when `manualPreviewRequired` is
+  true, and clear it when `manualPreviewRequired` is false.
+- In the direct-click path, load current settings, query current tabs, run stale
+  candidate selection, and run "Archive and close" when stale candidates exist.
+- Open the archive page through a Chrome API wrapper that reuses an existing
+  Archive tab when one is already open.
 
 ### Options page
 
 Responsibilities:
 
 - Edit stale threshold.
+- Toggle whether manual cleanup opens a preview popup before Archive and close.
 - Toggle scheduled cleanup.
 - Set schedule interval in user-visible hours.
 - Edit excluded domains.
@@ -145,7 +149,11 @@ display or restore/delete actions
 The empty-query initial load must remain summary-first and should not read every
 group body or every search document. Search-specific reads are acceptable after
 the user enters a query, but they should use batched storage reads and avoid
-sequential `1 + N` calls.
+sequential `1 + N` calls. The current search design may still read every
+per-group search document for each non-empty query; that is acceptable for the
+MVP, but a much larger archive, such as 10,000 groups, should move toward a
+prefix or inverted search index so each debounced keystroke does not load every
+search document.
 
 Search matching should be deterministic and covered by unit tests. The matching
 scope is archived tab title, URL, hostname, and archive group title. Search
@@ -217,6 +225,17 @@ Open or activate Archive page
 
 ## Core flow: scheduled cleanup
 
+### Scheduled alarm configuration
+
+The scheduled cleanup alarm is named `scheduled-cleanup`. Alarm configuration
+should preserve an existing alarm when scheduled cleanup is enabled and the
+stored `schedulePeriodMinutes` matches the alarm's `periodInMinutes`. This
+keeps Chrome startup, extension installation/update, service worker
+re-initialization, and unchanged Options saves from resetting the next run time.
+
+Configuration should create the alarm when it is missing, replace it when the
+configured interval changes, and clear it when scheduled cleanup is disabled.
+
 ```text
 Alarm fires
   ↓
@@ -251,6 +270,9 @@ Use a Chrome storage adapter with these responsibilities:
 - Store each archive group under a stable per-group key, such as
   `archiveGroup:<groupId>`.
 - Store compact ordering and summary metadata under `archiveGroupIndex`.
+- Serialize write operations that read and update `archiveGroupIndex` through
+  `navigator.locks.request("tab-burrow-archive", ...)` when the Locks API is
+  available.
 - Load the Archive page's initial list by reading `archiveGroupIndex` only.
 - Fetch a full group record only when display or action handling needs its
   `items` array.

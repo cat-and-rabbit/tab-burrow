@@ -72,6 +72,17 @@ Cases:
 - Merges archive retention or max-group limits when those settings are added.
 - Clears archive retention or max-group limits when Options saves blank values.
 
+### ID generation
+
+Test `createId()`.
+
+Cases:
+
+- Uses `crypto.randomUUID()` when available.
+- Falls back to timestamp plus random suffix when `crypto.randomUUID()` is not
+  available.
+- Preserves the caller-provided prefix.
+
 ## Integration-style tests with mocks
 
 ### Archive storage
@@ -89,6 +100,8 @@ Cases:
 - Deletes a group by removing that group key and updating the index.
 - Deletes an item inside one group without reading or rewriting unrelated group records.
 - Runs configured retention/pruning before archive save and before any tab close.
+- Serializes concurrent archive index writes through `navigator.locks` when the
+  Locks API is available.
 - If migration, pruning, or archive save fails, no tab removal is attempted.
 - Handles `chrome.storage.local` quota or write errors as archive-save failures.
 
@@ -122,6 +135,11 @@ Cases:
 - Left-click action cleanup opens Archive without writing an empty archive group when no candidates are found.
 - Left-click action cleanup still opens Archive when cleanup fails before closing.
 - The manifest action does not declare `default_popup`.
+- `manualPreviewRequired: true` configures the runtime action popup as
+  `popup.html`.
+- `manualPreviewRequired: false` clears the runtime action popup so direct
+  action cleanup handles left-click.
+- Settings changes update the runtime action popup without requiring a reload.
 - If archive save succeeds, close is called with expected tab IDs.
 - If archive save fails, close is not called.
 - Before closing, tabs are revalidated and protected tabs are not removed.
@@ -192,6 +210,19 @@ Cases:
 - Existing tabs in another window trigger a window focus attempt when a window ID is available.
 - The manifest keeps `options_page: "options.html"` so Chrome exposes the standard Options entry.
 
+### Scheduled alarm configuration
+
+Mock `chrome.alarms`.
+
+Cases:
+
+- Creates the scheduled cleanup alarm when scheduled cleanup is enabled and no
+  existing alarm is present.
+- Keeps the existing scheduled cleanup alarm when its `periodInMinutes` matches
+  the configured `schedulePeriodMinutes`.
+- Replaces the scheduled cleanup alarm when the configured interval changes.
+- Clears the scheduled cleanup alarm when scheduled cleanup is disabled.
+
 ### Scheduled runner
 
 Cases:
@@ -211,7 +242,7 @@ Use a separate Chrome profile for manual testing.
 4. Play audio in one tab if possible.
 5. Open a special URL such as `chrome://extensions`.
 6. Set threshold very low for testing.
-7. Left-click the extension action.
+7. Confirm "Preview before manual cleanup" is off, then left-click the extension action.
 8. Confirm the Archive page opens or activates.
 9. Confirm stale tabs were archived and closed.
 10. Confirm archived tabs closed.
@@ -229,8 +260,8 @@ Use a separate Chrome profile for manual testing.
 22. Disable discarded tab inclusion and confirm discarded tabs are skipped.
 23. Set a scheduled cleanup interval in hours, enable scheduled cleanup, and confirm alarm setup.
 24. Disable scheduled cleanup and confirm alarm is cleared.
-25. Left-click the extension action twice and confirm the existing Archive tab is activated instead of duplicating.
-26. Confirm left-click does not open a popup UI.
+25. Left-click the extension action twice while preview is off and confirm the existing Archive tab is activated instead of duplicating.
+26. Enable "Preview before manual cleanup", left-click the extension action, and confirm the popup preview opens instead of immediately closing tabs.
 27. Right-click the extension action and choose Options, then confirm `options.html` opens.
 28. Confirm the manifest includes `unlimitedStorage` after the archive storage scaling update is implemented.
 29. In Options, set Archive retention and Maximum archive groups, then confirm the values save.

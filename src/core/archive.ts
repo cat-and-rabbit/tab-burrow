@@ -1,4 +1,5 @@
 import type { ArchiveGroup, ArchiveItem, StaleCandidate } from '../types';
+import { createId } from './id';
 
 export interface CreateArchiveGroupInput {
   candidates: readonly StaleCandidate[];
@@ -59,12 +60,4 @@ function getArchivableUrl(candidate: StaleCandidate): string {
 
 function buildArchiveGroupTitle(count: number): string {
   return count === 1 ? 'Archived 1 tab' : `Archived ${count} tabs`;
-}
-
-function createId(prefix: string): string {
-  if (globalThis.crypto?.randomUUID !== undefined) {
-    return `${prefix}-${globalThis.crypto.randomUUID()}`;
-  }
-
-  return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }

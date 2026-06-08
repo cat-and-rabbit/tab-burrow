@@ -1,10 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  configureExtensionActionPopup,
+  configureExtensionActionPopupFromStorage,
   runActionArchiveAndClose,
   setupExtensionActionClick,
+  setupExtensionActionPopup,
   type ExtensionActionApi
 } from './actionCleanup';
-import { DEFAULT_SETTINGS, type ArchiveGroup, type Settings } from '../types';
+import {
+  DEFAULT_SETTINGS,
+  STORAGE_KEYS,
+  type ArchiveGroup,
+  type Settings
+} from '../types';
 import type { NormalizedChromeTabsResult } from './tabsApi';
 import type { ManualArchiveAndCloseInput } from './manualCleanup';
 
@@ -164,6 +172,90 @@ describe('setupExtensionActionClick', () => {
   });
 });
 
+describe('configureExtensionActionPopup', () => {
+  it('opens the preview popup when manual preview is required', async () => {
+    const actionApi = fakeActionPopupApi();
+
+    await configureExtensionActionPopup(
+      {
+        ...DEFAULT_SETTINGS,
+        manualPreviewRequired: true
+      },
+      actionApi
+    );
+
+    expect(actionApi.popups).toEqual(['popup.html']);
+  });
+
+  it('clears the preview popup when manual preview is not required', async () => {
+    const actionApi = fakeActionPopupApi();
+
+    await configureExtensionActionPopup(
+      {
+        ...DEFAULT_SETTINGS,
+        manualPreviewRequired: false
+      },
+      actionApi
+    );
+
+    expect(actionApi.popups).toEqual(['']);
+  });
+
+  it('loads settings before configuring the action popup', async () => {
+    const actionApi = fakeActionPopupApi();
+
+    await configureExtensionActionPopupFromStorage({
+      actionApi,
+      loadSettings: async () => ({
+        ...DEFAULT_SETTINGS,
+        manualPreviewRequired: true
+      })
+    });
+
+    expect(actionApi.popups).toEqual(['popup.html']);
+  });
+});
+
+describe('setupExtensionActionPopup', () => {
+  it('configures the popup from storage and updates it when settings change', async () => {
+    const actionApi = fakeActionPopupApi();
+    const runtimeApi = fakeRuntimeEventsApi();
+    const storageEventsApi = fakeStorageEventsApi();
+
+    setupExtensionActionPopup({
+      actionApi,
+      runtimeApi,
+      storageEventsApi,
+      loadSettings: async () => ({
+        ...DEFAULT_SETTINGS,
+        manualPreviewRequired: false
+      })
+    });
+
+    await vi.waitFor(() => {
+      expect(actionApi.popups).toEqual(['']);
+    });
+
+    storageEventsApi.emit(
+      {
+        [STORAGE_KEYS.settings]: {
+          newValue: {
+            ...DEFAULT_SETTINGS,
+            manualPreviewRequired: true
+          }
+        }
+      },
+      'local'
+    );
+
+    await vi.waitFor(() => {
+      expect(actionApi.popups).toEqual(['', 'popup.html']);
+    });
+    expect(runtimeApi.installedListeners).toHaveLength(1);
+    expect(runtimeApi.startupListeners).toHaveLength(1);
+  });
+});
+
 function testSettings(): Settings {
   return {
     ...DEFAULT_SETTINGS,
@@ -228,4 +320,87 @@ function archiveGroup(itemCount: number): ArchiveGroup {
       originalIndex: index
     }))
   };
+}
+
+function fakeActionPopupApi(): {
+  popups: string[];
+  setPopup(details: { popup: string }): void;
+} {
+  return {
+    popups: [],
+    setPopup(details) {
+      this.popups.push(details.popup);
+    }
+  };
+}
+
+function fakeRuntimeEventsApi(): {
+  installedListeners: Array<() => void>;
+  startupListeners: Array<() => void>;
+  onInstalled: { addListener(listener: () => void): void };
+  onStartup: { addListener(listener: () => void): void };
+} {
+  const api = {
+    installedListeners: [] as Array<() => void>,
+    startupListeners: [] as Array<() => void>,
+    onInstalled: {
+      addListener(listener: () => void) {
+        api.installedListeners.push(listener);
+      }
+    },
+    onStartup: {
+      addListener(listener: () => void) {
+        api.startupListeners.push(listener);
+      }
+    }
+  };
+
+  return api;
+}
+
+function fakeStorageEventsApi(): {
+  listeners: Array<
+    (
+      changes: Record<string, { newValue?: unknown }>,
+      areaName: string
+    ) => void
+  >;
+  onChanged: {
+    addListener(
+      listener: (
+        changes: Record<string, { newValue?: unknown }>,
+        areaName: string
+      ) => void
+    ): void;
+  };
+  emit(
+    changes: Record<string, { newValue?: unknown }>,
+    areaName: string
+  ): void;
+} {
+  const api = {
+    listeners: [] as Array<
+      (
+        changes: Record<string, { newValue?: unknown }>,
+        areaName: string
+      ) => void
+    >,
+    onChanged: {
+      addListener(
+        listener: (
+          changes: Record<string, { newValue?: unknown }>,
+          areaName: string
+        ) => void
+      ) {
+        api.listeners.push(listener);
+      }
+    },
+    emit(changes: Record<string, { newValue?: unknown }>, areaName: string) {
+      for (const listener of api.listeners) {
+        listener(changes, areaName);
+      }
+    }
+  };
+
+  return api;
 }

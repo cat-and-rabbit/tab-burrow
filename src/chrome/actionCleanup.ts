@@ -1,3 +1,4 @@
+import { mergeSettingsWithDefaults } from '../core/settings';
 import { findStaleTabCandidates } from '../core/staleTabs';
 import type {
   ManualArchiveAndCloseInput,
@@ -8,7 +9,7 @@ import type { OpenExtensionPageResult } from './extensionPages';
 import { openExtensionPage } from './extensionPages';
 import { loadSettings } from './storageApi';
 import { getAllTabs, type NormalizedChromeTabsResult } from './tabsApi';
-import type { Settings } from '../types';
+import { STORAGE_KEYS, type Settings } from '../types';
 
 export interface ActionCleanupSummary {
   status: 'completed' | 'no-candidates' | 'failed';
@@ -42,9 +43,41 @@ export interface ExtensionActionApi {
   };
 }
 
+export interface ExtensionActionPopupApi {
+  setPopup(details: { popup: string }): Promise<void> | void;
+}
+
+export interface ExtensionRuntimeEventsApi {
+  onInstalled: {
+    addListener(listener: () => void): void;
+  };
+  onStartup: {
+    addListener(listener: () => void): void;
+  };
+}
+
+export interface ExtensionStorageEventsApi {
+  onChanged: {
+    addListener(
+      listener: (
+        changes: Record<string, { newValue?: unknown }>,
+        areaName: string
+      ) => void
+    ): void;
+  };
+}
+
 export interface ExtensionActionClickOptions {
   actionApi?: ExtensionActionApi;
   runAction?: () => Promise<unknown>;
+  onError?: (error: unknown) => void;
+}
+
+export interface ExtensionActionPopupOptions {
+  actionApi?: ExtensionActionPopupApi;
+  runtimeApi?: ExtensionRuntimeEventsApi;
+  storageEventsApi?: ExtensionStorageEventsApi;
+  loadSettings?: () => Promise<Settings>;
   onError?: (error: unknown) => void;
 }
 
@@ -74,6 +107,57 @@ export function setupExtensionActionClick(
     void runAction().catch((error) => {
       onError?.(error);
     });
+  });
+}
+
+export function setupExtensionActionPopup(
+  options: ExtensionActionPopupOptions = {}
+): void {
+  const actionApi = options.actionApi ?? chrome.action;
+  const runtimeApi = options.runtimeApi ?? chrome.runtime;
+  const storageEventsApi = options.storageEventsApi ?? chrome.storage;
+  const onError = options.onError;
+
+  const configureFromStorage = (): void => {
+    void configureExtensionActionPopupFromStorage({
+      actionApi,
+      loadSettings: options.loadSettings
+    }).catch((error) => {
+      onError?.(error);
+    });
+  };
+
+  configureFromStorage();
+
+  runtimeApi.onInstalled.addListener(configureFromStorage);
+  runtimeApi.onStartup.addListener(configureFromStorage);
+  storageEventsApi.onChanged.addListener((changes, areaName) => {
+    if (areaName !== 'local' || changes[STORAGE_KEYS.settings] === undefined) {
+      return;
+    }
+
+    const settings = mergeSettingsWithDefaults(
+      changes[STORAGE_KEYS.settings].newValue
+    );
+    void configureExtensionActionPopup(settings, actionApi).catch((error) => {
+      onError?.(error);
+    });
+  });
+}
+
+export async function configureExtensionActionPopupFromStorage(
+  options: Pick<ExtensionActionPopupOptions, 'actionApi' | 'loadSettings'> = {}
+): Promise<void> {
+  const settings = await (options.loadSettings ?? loadSettings)();
+  await configureExtensionActionPopup(settings, options.actionApi);
+}
+
+export async function configureExtensionActionPopup(
+  settings: Settings,
+  actionApi: ExtensionActionPopupApi = chrome.action
+): Promise<void> {
+  await actionApi.setPopup({
+    popup: settings.manualPreviewRequired ? 'popup.html' : ''
   });
 }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   loadArchiveGroup,
   loadArchiveGroups,
@@ -25,6 +25,10 @@ import {
   type ArchiveGroupIndex,
   type ArchiveGroupSearchDocument
 } from '../types';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('settings storage adapter', () => {
   it('loads defaults when storage has no settings', async () => {
@@ -134,6 +138,31 @@ describe('archive storage adapter', () => {
       archiveGroupKey(newGroup.id),
       archiveGroupSearchKey(newGroup.id),
       STORAGE_KEYS.archiveGroupIndex
+    ]);
+  });
+
+  it('serializes concurrent archive index writes through navigator.locks', async () => {
+    const lockManager = new FakeLockManager();
+    const firstGroup = archiveGroup('first-group');
+    const secondGroup = archiveGroup('second-group');
+    const storage = new FakeStorage();
+    vi.stubGlobal('navigator', { locks: lockManager });
+
+    await Promise.all([
+      saveArchiveGroup(firstGroup, storage),
+      saveArchiveGroup(secondGroup, storage)
+    ]);
+
+    expect(lockManager.names).toEqual([
+      'tab-burrow-archive',
+      'tab-burrow-archive'
+    ]);
+    expect(storage.values[STORAGE_KEYS.archiveGroupIndex]).toMatchObject({
+      groupIds: ['second-group', 'first-group']
+    });
+    await expect(loadArchiveGroups(storage)).resolves.toEqual([
+      secondGroup,
+      firstGroup
     ]);
   });
 
@@ -611,6 +640,22 @@ describe('last run summary storage adapter', () => {
     await expect(loadLastRunSummary(storage)).resolves.toEqual(summary);
   });
 });
+
+class FakeLockManager {
+  names: string[] = [];
+  private queue: Promise<unknown> = Promise.resolve();
+
+  request<T>(name: string, callback: () => Promise<T> | T): Promise<T> {
+    this.names.push(name);
+    const result = this.queue.then(callback);
+    this.queue = result.then(
+      () => undefined,
+      () => undefined
+    );
+
+    return result;
+  }
+}
 
 class FakeStorage implements ExtensionStorageArea {
   values: Record<string, unknown>;
