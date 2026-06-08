@@ -2,7 +2,7 @@
 
 ## Project
 
-This repository is for a Chrome Manifest V3 extension tentatively named **Old Tab Archiver**.
+This repository is for a Chrome Manifest V3 extension named **Tab Burrow**.
 
 The extension finds tabs that have not been viewed for a user-specified amount of time, archives their URL/title metadata into the extension's own local storage, and then closes only those old tabs.
 

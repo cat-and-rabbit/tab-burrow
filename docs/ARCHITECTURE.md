@@ -70,7 +70,8 @@ Responsibilities:
   and Archive behavior.
 - Disable the schedule interval control whenever scheduled cleanup is off.
 - Pair hour inputs with visible unit suffixes and helper text for specialized
-  concepts such as discarded tabs and restore-time Archive removal.
+  concepts such as Chrome last-viewed semantics, discarded tabs, and
+  restore-time Archive removal.
 - Show successful saves as temporary bottom-center toast notifications that slide up on entry and slide down on exit.
 - Be declared as the manifest `options_page` so Chrome exposes it from standard extension Options entry points, including the extension action right-click menu.
 
@@ -85,6 +86,9 @@ Responsibilities:
   read every group body.
 - Restore a single tab.
 - Restore all tabs in a group.
+- Confirm large whole-group restores before opening tabs; the confirmation
+  includes the full tab count and warns search users that Restore group opens
+  the whole archived group.
 - Keep the archive list visible after restore actions while showing an inline status message.
 - Remove successfully restored records from Archive when the user setting is enabled.
 - Delete archive records.
@@ -354,6 +358,10 @@ Archive-first behavior is mandatory.
 - If tab close partly fails, preserve archive records and show a partial failure summary.
 - If restore fails for a tab, show the failed URL and keep the record.
 - After a restore succeeds or partly fails, refresh archive records in place and keep the Archive page on the list view.
+- Large group restore confirmation is handled in the Archive UI before
+  `restoreArchiveGroup()` calls `chrome.tabs.create({ url })` for each item.
+  Restored tabs open in the current Chrome window for the MVP; restoring into a
+  new window or adding deeper rate limiting remains future UX work.
 - By default, successful restores mark records with `restoredAt`. When `deleteRestoredArchiveRecords` is enabled, delete only the successfully restored records. Keep failed restore records in Archive.
 
 ## Archive deletion

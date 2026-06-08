@@ -593,3 +593,46 @@ Done when:
 - Search, large restore, and i18n follow-up work is tracked in requirements and
   tasks without changing current MVP behavior.
 - TypeScript typecheck and unit tests pass.
+
+## Plan update: Controlled group restore and wording cleanup
+
+Date: 2026-06-09
+
+Goal: Reduce distribution-time surprise from restoring large archive groups,
+surface the `lastAccessed` limitation in user-facing settings text, and align
+the current product name across entrypoint docs.
+
+Investigation:
+
+- `restoreArchiveGroup()` still delegates to `restoreArchiveItems()`, which
+  opens every item in the archive group with `chrome.tabs.create({ url })`.
+- Archive search mode passes the group ID to whole-group restore, so Restore
+  group opens the entire group even when only a subset of matching rows is
+  visible.
+- Requirements and API notes already define `lastAccessed` as "last active in
+  a Chrome window", but Options did not expose the limitation to users.
+- The manifest, README, public docs, and package use "Tab Burrow", while
+  current contributor/start docs still included the previous working-name text.
+
+Tasks:
+
+- Add an Archive UI confirmation gate for large whole-group restore, currently
+  10 or more tabs, with the full tab count before any tabs are opened.
+- Include search-mode wording that makes clear Restore group opens the full
+  archived group, not only matching search rows.
+- Keep individual restore and small group restore as a simple direct action.
+- Add unit coverage for the large-group confirmation helper and source-level
+  coverage that Archive group restore passes the full group count.
+- Update Options helper text to explain that Chrome last viewed time is not
+  page edit, scroll, or form activity time.
+- Rename current product references in entrypoint docs to "Tab Burrow".
+
+Done when:
+
+- Large group restore cancellation happens before `restoreArchiveGroup()` can
+  call `chrome.tabs.create`.
+- Partial restore failures and restore-time archive record deletion behavior
+  remain unchanged.
+- Requirements, architecture, test plan, task history, README, and entrypoint
+  docs reflect the controlled restore and product-name behavior.
+- TypeScript typecheck, unit tests, and build pass.

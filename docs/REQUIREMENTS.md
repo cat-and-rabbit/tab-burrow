@@ -2,7 +2,7 @@
 
 ## Product name
 
-Working name: **Old Tab Archiver**
+Product name: **Tab Burrow**
 
 Avoid naming the product "OneTab" or implying official compatibility. The extension may provide a OneTab-like archive flow, but it should be independent.
 
@@ -34,6 +34,8 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - User can view archived groups.
 - User can restore individual archived tabs.
 - User can restore an entire archive group.
+- Restoring a large archive group, currently 10 or more tabs, asks for
+  confirmation with the number of tabs before opening them.
 - User can delete archived records.
 - User can choose whether successfully restored records are removed from Archive.
 - Archive storage scales for long-running use without rewriting every archived
@@ -56,7 +58,9 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - User-facing Archive retention inputs should allow blank values for no limit,
   validate whole positive values when filled, and explain that pruning happens
   before cleanup closes tabs.
-- Options controls that use Chrome or Archive-specific terms should include short explanatory helper text.
+- Options controls that use Chrome or Archive-specific terms should include
+  short explanatory helper text, including that "last viewed" means last active
+  in a Chrome window and does not track page edits, scrolling, or form activity.
 
 ### Should have
 
@@ -75,10 +79,9 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 
 - Auto-clean mode with conservative limits.
 - Import/export archive JSON.
-- Restore group into a new window.
 - Open all tabs from an archive group.
-- Batch or rate-limit large group restores so restoring a very large archive
-  group does not open an unbounded number of tabs in one burst.
+- Restore group into a new window.
+- Add batch or rate-limit controls beyond the MVP large-group confirmation gate.
 - Add a prefix or inverted index for archive search if archive counts grow large
   enough that loading every search document per query becomes too expensive.
 - Add localization/i18n for user-facing extension text.
@@ -139,6 +142,10 @@ Acceptance criteria:
 
 - User can restore one tab.
 - User can restore all tabs in a group.
+- Restoring a group with 10 or more tabs requires confirmation that includes the
+  tab count and explains that the tabs open in the current Chrome window.
+- In archive search results, restoring a large group makes clear that the action
+  opens the whole group, not only the matching search rows.
 - Restored records remain visible unless the user deletes them or enables the setting to remove restored records from Archive.
 - When the remove-restored-records setting is enabled, only successfully restored records are removed; failed restore records remain in Archive.
 - After a restore action, the Archive page keeps showing the archive list and reports the restore result inline.

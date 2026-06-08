@@ -22,4 +22,13 @@ describe('Archive page loading', () => {
     expect(source).toContain('getSearchResultItems(searchResult)');
     expect(source).toContain('!isSearchMode');
   });
+
+  it('confirms large group restore with the full group count', async () => {
+    const source = await readFile(ARCHIVE_APP_URL, 'utf8');
+
+    expect(source).toContain('confirmGroupRestore');
+    expect(source).toContain('searchResult.group.items.length');
+    expect(source).toContain('searchResult.matchingItemIds.length');
+    expect(source).toContain('group.itemCount');
+  });
 });

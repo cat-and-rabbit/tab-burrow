@@ -164,6 +164,10 @@ Cases:
 
 - Restores one item and marks it with `restoredAt` by default.
 - Restores a group and marks successful items with `restoredAt` by default.
+- Requires confirmation before restoring a large group, currently 10 or more
+  tabs, and cancels before opening tabs when the user declines.
+- Large restore confirmation text includes the full group count and, in search
+  mode, warns that Restore group opens the whole group.
 - Deletes successfully restored item records when `deleteRestoredArchiveRecords` is enabled.
 - Deletes only successful records when a group restore partly fails.
 - Removes a group when every item in it is restored and deleted.
@@ -197,6 +201,8 @@ Cases:
 - Clearing the search returns to the collapsed summary list.
 - Restore one item, restore a group, delete one item, and delete one group still
   work from search results.
+- Large group restore from search results uses the full group item count for
+  confirmation instead of the matching-row count.
 - Search errors are reported without deleting archive data or closing tabs.
 
 ### Extension page navigation

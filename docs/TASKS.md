@@ -494,6 +494,9 @@ Acceptance criteria:
 
 ## Task 26: Add controlled large-group restore
 
+Status: Completed on 2026-06-09 with a large-group confirmation gate in the
+Archive UI.
+
 Prompt for Codex:
 
 ```text
@@ -509,6 +512,10 @@ Acceptance criteria:
 - Large group restore has an explicit control path instead of issuing unbounded
   tab creation in one burst.
 - Restore one item and normal small-group restore behavior remain simple.
+- Restoring 10 or more tabs from a group asks for confirmation with the full
+  tab count before any tabs are opened.
+- Large group restore from search results warns that Restore group opens the
+  whole archived group, not only matching search rows.
 - Partial failures are still reported and failed records remain stored.
 - `deleteRestoredArchiveRecords` still deletes only successful restores.
 - Unit tests cover large-group restore behavior and partial failures.

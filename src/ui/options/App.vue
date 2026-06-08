@@ -233,7 +233,8 @@ function dismissToast(): void {
             </span>
             <span class="help-text">
               Tabs become archive candidates after this many hours since they
-              were last active in a Chrome window.
+              were last active in a Chrome window. Chrome does not treat page
+              edits, scrolling, or form activity as a new viewed time.
             </span>
           </label>
 

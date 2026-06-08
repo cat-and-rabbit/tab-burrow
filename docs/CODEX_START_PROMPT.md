@@ -3,7 +3,7 @@
 Use this as the first prompt after creating or opening the repository in Codex.
 
 ```text
-このリポジトリは Chrome Manifest V3 拡張機能「Old Tab Archiver」です。
+このリポジトリは Chrome Manifest V3 拡張機能「Tab Burrow」です。
 
 目的は、ユーザーが指定した時間以上「最後に見ていない」タブを、拡張機能内のアーカイブに保存してから閉じることです。
 

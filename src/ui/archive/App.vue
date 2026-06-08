@@ -16,6 +16,7 @@ import type {
   ArchiveItem,
   Settings
 } from '../../types';
+import { confirmGroupRestore } from './restoreConfirmation';
 
 const isLoading = ref(true);
 const isRestoring = ref(false);
@@ -174,9 +175,26 @@ async function handleRestoreItem(groupId: string, itemId: string): Promise<void>
   }
 }
 
-async function handleRestoreGroup(groupId: string): Promise<void> {
+async function handleRestoreGroup(
+  groupId: string,
+  itemCount: number,
+  matchingItemCount?: number
+): Promise<void> {
   statusMessage.value = undefined;
   errorMessage.value = undefined;
+
+  if (
+    !confirmGroupRestore(
+      {
+        itemCount,
+        matchingItemCount
+      },
+      (message) => window.confirm(message)
+    )
+  ) {
+    return;
+  }
+
   isRestoring.value = true;
 
   try {
@@ -407,7 +425,13 @@ function buildRestoreStatus(
               class="primary-button"
               type="button"
               :disabled="isRestoring"
-              @click="handleRestoreGroup(searchResult.group.id)"
+              @click="
+                handleRestoreGroup(
+                  searchResult.group.id,
+                  searchResult.group.items.length,
+                  searchResult.matchingItemIds.length
+                )
+              "
             >
               Restore group
             </button>
@@ -511,7 +535,7 @@ function buildRestoreStatus(
               class="primary-button"
               type="button"
               :disabled="isRestoring"
-              @click="handleRestoreGroup(group.id)"
+              @click="handleRestoreGroup(group.id, group.itemCount)"
             >
               Restore group
             </button>

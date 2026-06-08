@@ -13,6 +13,10 @@ The core idea is:
 
 This project intentionally implements its own OneTab-like archive. It does not integrate with OneTab's internal data.
 
+In Chrome, last viewed time comes from `tabs.Tab.lastAccessed`: the time a tab
+was last active in its window. It is not page edit, scroll, or form activity
+time.
+
 ## Documents
 
 - `AGENTS.md` — Codex working rules.
@@ -48,6 +52,7 @@ Current implementation status:
 - The extension action can run manual archive-and-close, saving the archive record before closing tabs.
 - The action opens or activates the Archive page after cleanup.
 - The archive page lists saved archive groups and can restore one item or a whole group.
+- Restoring a large group asks for confirmation before opening the tabs.
 - The options page can save `staleThresholdHours`, `excludedDomains`, and scheduled cleanup settings.
 - Scheduled cleanup is opt-in and uses the same archive-before-close flow as manual cleanup.
 - Archive navigation reuses an existing Archive tab instead of opening duplicates.
