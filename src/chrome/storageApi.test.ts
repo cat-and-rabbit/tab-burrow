@@ -15,13 +15,15 @@ import {
   saveArchiveGroup,
   saveLastRunSummary,
   saveSettings,
+  searchArchiveGroups,
   type ExtensionStorageArea
 } from './storageApi';
 import {
   DEFAULT_SETTINGS,
   STORAGE_KEYS,
   type ArchiveGroup,
-  type ArchiveGroupIndex
+  type ArchiveGroupIndex,
+  type ArchiveGroupSearchDocument
 } from '../types';
 
 describe('settings storage adapter', () => {
@@ -102,6 +104,11 @@ describe('archive storage adapter', () => {
       existingGroup
     ]);
     expect(storage.values[archiveGroupKey(newGroup.id)]).toEqual(newGroup);
+    expect(storage.values[archiveGroupSearchKey(newGroup.id)]).toMatchObject({
+      schemaVersion: 1,
+      groupId: newGroup.id,
+      items: [{ itemId: `${newGroup.id}-item` }]
+    });
     expect(storage.values[STORAGE_KEYS.archiveGroupIndex]).toMatchObject({
       groupIds: ['new-group', 'existing-group'],
       entries: [
@@ -125,6 +132,7 @@ describe('archive storage adapter', () => {
     expect(storage.getKeys).toEqual([STORAGE_KEYS.archiveGroupIndex]);
     expect(storage.setCalls.at(-1)?.keys).toEqual([
       archiveGroupKey(newGroup.id),
+      archiveGroupSearchKey(newGroup.id),
       STORAGE_KEYS.archiveGroupIndex
     ]);
   });
@@ -200,6 +208,10 @@ describe('archive storage adapter', () => {
 
     await expect(loadArchiveGroups(storage)).resolves.toEqual([existingGroup]);
     expect(storage.values[archiveGroupKey(existingGroup.id)]).toEqual(existingGroup);
+    expect(storage.values[archiveGroupSearchKey(existingGroup.id)]).toMatchObject({
+      groupId: existingGroup.id,
+      items: [{ itemId: `${existingGroup.id}-item` }]
+    });
     expect(storage.values[STORAGE_KEYS.archiveGroupIndex]).toMatchObject({
       groupIds: ['existing-group']
     });
@@ -256,8 +268,13 @@ describe('archive storage adapter', () => {
     ]);
     expect(storage.setCalls[0]?.keys).toEqual([
       archiveGroupKey(updatedGroup.id),
+      archiveGroupSearchKey(updatedGroup.id),
       STORAGE_KEYS.archiveGroupIndex
     ]);
+    expect(storage.values[archiveGroupSearchKey(updatedGroup.id)]).toMatchObject({
+      groupId: updatedGroup.id,
+      items: [{ itemId: `${updatedGroup.id}-item` }]
+    });
     expect(storage.values[archiveGroupKey(otherGroup.id)]).toEqual(otherGroup);
   });
 
@@ -277,8 +294,11 @@ describe('archive storage adapter', () => {
       groupToKeep
     ]);
     expect(storage.values[archiveGroupKey(groupToDelete.id)]).toBeUndefined();
+    expect(storage.values[archiveGroupSearchKey(groupToDelete.id)]).toBeUndefined();
     expect(storage.values[archiveGroupKey(groupToKeep.id)]).toEqual(groupToKeep);
-    expect(storage.removeCalls).toEqual([[archiveGroupKey(groupToDelete.id)]]);
+    expect(storage.removeCalls).toEqual([
+      [archiveGroupKey(groupToDelete.id), archiveGroupSearchKey(groupToDelete.id)]
+    ]);
   });
 
   it('deletes an archive group record without loading remaining group bodies', async () => {
@@ -298,6 +318,7 @@ describe('archive storage adapter', () => {
     ).resolves.toBeUndefined();
     expect(storage.getCalls).toEqual([[STORAGE_KEYS.archiveGroupIndex]]);
     expect(storage.values[archiveGroupKey(groupToDelete.id)]).toBeUndefined();
+    expect(storage.values[archiveGroupSearchKey(groupToDelete.id)]).toBeUndefined();
     expect(storage.values[archiveGroupKey(groupToKeep.id)]).toEqual(groupToKeep);
   });
 
@@ -448,6 +469,119 @@ describe('archive storage adapter', () => {
       groupIds: ['keep-me']
     });
     expect(storage.values[archiveGroupKey(groupToPrune.id)]).toBeUndefined();
+    expect(storage.values[archiveGroupSearchKey(groupToPrune.id)]).toBeUndefined();
+  });
+
+  it('searches archive documents and loads only matching group bodies', async () => {
+    const matchingGroup = archiveGroup('matching-group', ['planning-doc']);
+    const otherGroup = archiveGroup('other-group', ['release-notes']);
+    const storage = new FakeStorage({
+      [archiveGroupKey(matchingGroup.id)]: matchingGroup,
+      [archiveGroupKey(otherGroup.id)]: otherGroup,
+      [archiveGroupSearchKey(matchingGroup.id)]: archiveGroupSearchDocument(
+        matchingGroup
+      ),
+      [archiveGroupSearchKey(otherGroup.id)]: archiveGroupSearchDocument(
+        otherGroup
+      ),
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([
+        matchingGroup,
+        otherGroup
+      ])
+    });
+
+    await expect(searchArchiveGroups('planning', storage)).resolves.toEqual([
+      {
+        summary: {
+          id: matchingGroup.id,
+          createdAt: matchingGroup.createdAt,
+          source: matchingGroup.source,
+          title: matchingGroup.title,
+          itemCount: matchingGroup.items.length
+        },
+        group: matchingGroup,
+        matchingItemIds: ['planning-doc']
+      }
+    ]);
+    expect(storage.getCalls).toEqual([
+      [STORAGE_KEYS.archiveGroupIndex],
+      [
+        archiveGroupSearchKey(matchingGroup.id),
+        archiveGroupSearchKey(otherGroup.id)
+      ],
+      [archiveGroupKey(matchingGroup.id)]
+    ]);
+  });
+
+  it('does not load group bodies when search documents do not match', async () => {
+    const group = archiveGroup('group-1', ['release-notes']);
+    const storage = new FakeStorage({
+      [archiveGroupKey(group.id)]: group,
+      [archiveGroupSearchKey(group.id)]: archiveGroupSearchDocument(group),
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([group])
+    });
+
+    await expect(searchArchiveGroups('missing', storage)).resolves.toEqual([]);
+    expect(storage.getCalls).toEqual([
+      [STORAGE_KEYS.archiveGroupIndex],
+      [archiveGroupSearchKey(group.id)]
+    ]);
+  });
+
+  it('backfills missing search documents from existing group bodies', async () => {
+    const group = archiveGroup('group-1', ['planning-doc']);
+    const storage = new FakeStorage({
+      [archiveGroupKey(group.id)]: group,
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([group])
+    });
+
+    await expect(searchArchiveGroups('planning', storage)).resolves.toMatchObject([
+      {
+        group,
+        matchingItemIds: ['planning-doc']
+      }
+    ]);
+    expect(storage.values[archiveGroupSearchKey(group.id)]).toMatchObject({
+      groupId: group.id,
+      items: [{ itemId: 'planning-doc' }]
+    });
+    expect(storage.getCalls).toEqual([
+      [STORAGE_KEYS.archiveGroupIndex],
+      [archiveGroupSearchKey(group.id)],
+      [archiveGroupKey(group.id)],
+      [archiveGroupKey(group.id)]
+    ]);
+  });
+
+  it('updates search documents when deleting archive items', async () => {
+    const group = archiveGroup('group-1', ['planning-doc', 'release-notes']);
+    const storage = new FakeStorage({
+      [archiveGroupKey(group.id)]: group,
+      [archiveGroupSearchKey(group.id)]: archiveGroupSearchDocument(group),
+      [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex([group])
+    });
+
+    await deleteArchiveItemsFromGroup(group.id, ['planning-doc'], storage);
+
+    const searchDocument = storage.values[
+      archiveGroupSearchKey(group.id)
+    ] as ArchiveGroupSearchDocument;
+    expect(searchDocument.items.map((item) => item.itemId)).toEqual([
+      'release-notes'
+    ]);
+    await expect(searchArchiveGroups('planning', storage)).resolves.toEqual([]);
+  });
+
+  it('treats search document write failures as archive save failures', async () => {
+    const newGroup = archiveGroup('new-group');
+    const storage = new FakeStorage();
+    storage.failSetForKeyPrefix = 'archiveGroupSearch:';
+
+    await expect(saveArchiveGroup(newGroup, storage)).rejects.toThrow(
+      'set failed'
+    );
+    expect(storage.values[archiveGroupKey(newGroup.id)]).toBeUndefined();
+    expect(storage.values[archiveGroupSearchKey(newGroup.id)]).toBeUndefined();
   });
 });
 
@@ -484,6 +618,7 @@ class FakeStorage implements ExtensionStorageArea {
   getCalls: string[][] = [];
   setCalls: Array<{ keys: string[] }> = [];
   removeCalls: string[][] = [];
+  failSetForKeyPrefix?: string;
   failNextRemove?: Error;
 
   constructor(values: Record<string, unknown> = {}) {
@@ -501,7 +636,18 @@ class FakeStorage implements ExtensionStorageArea {
   }
 
   async set(items: Record<string, unknown>): Promise<void> {
-    this.setCalls.push({ keys: Object.keys(items) });
+    const keys = Object.keys(items);
+    this.setCalls.push({ keys });
+
+    if (
+      this.failSetForKeyPrefix !== undefined &&
+      keys.some((storageKey) =>
+        storageKey.startsWith(this.failSetForKeyPrefix ?? '')
+      )
+    ) {
+      throw new Error('set failed');
+    }
+
     this.values = {
       ...this.values,
       ...items
@@ -548,6 +694,25 @@ function archiveGroup(
 
 function archiveGroupKey(groupId: string): string {
   return `archiveGroup:${groupId}`;
+}
+
+function archiveGroupSearchKey(groupId: string): string {
+  return `archiveGroupSearch:${groupId}`;
+}
+
+function archiveGroupSearchDocument(
+  group: ArchiveGroup
+): ArchiveGroupSearchDocument {
+  return {
+    schemaVersion: 1,
+    groupId: group.id,
+    updatedAt: group.createdAt,
+    groupTokens: [group.title.toLowerCase()],
+    items: group.items.map((item) => ({
+      itemId: item.id,
+      tokens: [item.title.toLowerCase(), item.url.toLowerCase()]
+    }))
+  };
 }
 
 function archiveGroupIndex(groups: readonly ArchiveGroup[]): ArchiveGroupIndex {

@@ -66,6 +66,10 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - User can set a maximum number of tabs processed in one run.
 - User can see why each candidate was selected.
 - User can see why excluded tabs were skipped.
+- User can search archived tabs by title, URL, hostname, and archive group
+  title from the Archive page.
+- Archive search can reveal matching tab records even though normal Archive
+  browsing keeps group details collapsed by default.
 
 ### Later
 
@@ -73,7 +77,6 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - Import/export archive JSON.
 - Restore group into a new window.
 - Open all tabs from an archive group.
-- Search archived tabs.
 - Tab group-aware restore.
 
 ## Explicit non-goals for MVP
@@ -160,6 +163,28 @@ Acceptance criteria:
   save failure still prevents tab closure.
 - Users retain explicit control of archive deletion, and any automatic pruning
   behavior is documented and conservative.
+
+### Archive search
+
+As a user, I want to search saved tabs from the Archive page, so that I can
+find a specific archived page without expanding every archive group.
+
+Acceptance criteria:
+
+- A search field is available on the Archive page.
+- Search matches archived tab title, URL, hostname, and archive group title.
+- Search is case-insensitive and trims extra whitespace.
+- An empty search query shows the normal newest-first grouped Archive list with
+  group details collapsed by default.
+- A non-empty search query shows only matching archive groups and reveals the
+  matching tab records without requiring the user to manually expand every
+  group.
+- Search results preserve restore and delete actions for matching items and
+  groups.
+- Search does not collect page content and does not send archive data outside
+  `chrome.storage.local`.
+- Search should not make the Archive page's initial empty-query load read every
+  archived group body.
 
 ### Extension page navigation
 

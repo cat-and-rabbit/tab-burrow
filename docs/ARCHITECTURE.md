@@ -77,7 +77,8 @@ Responsibilities:
 - Display archive group summaries from the compact index on initial load.
 - Lazily load a group body only when the user expands that group or invokes an
   item-level action.
-- Search/filter archive records later.
+- Search archived tab records without making the empty-query initial page load
+  read every group body.
 - Restore a single tab.
 - Restore all tabs in a group.
 - Keep the archive list visible after restore actions while showing an inline status message.
@@ -117,6 +118,40 @@ initial Archive page rendering. It can remain as a compatibility helper for
 tests, migration checks, export flows, or other workflows that explicitly need
 all group bodies. If a future workflow does need all bodies, prefer a batched
 multi-key storage read over sequential per-group reads.
+
+## Archive search
+
+The Archive page should keep collapsed group summaries as the default browsing
+state. A search query changes the page into a result view: matching groups stay
+grouped, but matching tab rows are revealed automatically so the user does not
+need to expand every group to inspect results.
+
+Search should use storage and pure matching helpers rather than Chrome tabs
+APIs. The preferred flow is:
+
+```text
+User types query
+  ↓ debounce and normalize query tokens
+Read archiveGroupIndex for group order and summaries
+  ↓
+Read per-group search documents such as archiveGroupSearch:<groupId>
+  ↓
+Match query tokens against group and item tokens
+  ↓
+Load authoritative ArchiveGroup bodies only for matching groups that need
+display or restore/delete actions
+```
+
+The empty-query initial load must remain summary-first and should not read every
+group body or every search document. Search-specific reads are acceptable after
+the user enters a query, but they should use batched storage reads and avoid
+sequential `1 + N` calls.
+
+Search matching should be deterministic and covered by unit tests. The matching
+scope is archived tab title, URL, hostname, and archive group title. Search
+tokens are derived from already-stored local archive metadata only; the feature
+must not add content scripts, page-content collection, telemetry, external
+search services, or broad host permissions.
 
 ## Suggested source layout
 

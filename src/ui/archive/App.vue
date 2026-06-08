@@ -1,24 +1,38 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import {
   deleteArchiveGroupRecord,
   deleteArchiveItemsFromGroup,
   loadArchiveGroup,
   loadArchiveGroupSummaries,
   loadSettings,
+  searchArchiveGroups
 } from '../../chrome/storageApi';
 import { restoreArchiveGroup, restoreArchiveItem } from '../../chrome/restore';
-import type { ArchiveGroup, ArchiveGroupIndexEntry, Settings } from '../../types';
+import type {
+  ArchiveGroup,
+  ArchiveGroupIndexEntry,
+  ArchiveGroupSearchResult,
+  ArchiveItem,
+  Settings
+} from '../../types';
 
 const isLoading = ref(true);
 const isRestoring = ref(false);
+const isSearchLoading = ref(false);
 const archiveGroupSummaries = ref<ArchiveGroupIndexEntry[]>([]);
+const archiveSearchResults = ref<ArchiveGroupSearchResult[]>([]);
 const expandedGroupIds = ref<Set<string>>(new Set());
 const loadingGroupIds = ref<Set<string>>(new Set());
 const loadedArchiveGroups = ref<Record<string, ArchiveGroup>>({});
 const settings = ref<Settings | undefined>();
+const searchQuery = ref('');
 const errorMessage = ref<string | undefined>();
+const searchErrorMessage = ref<string | undefined>();
 const statusMessage = ref<string | undefined>();
+const isSearchMode = computed(() => getNormalizedSearchQuery() !== '');
+let searchDebounceId: number | undefined;
+let searchRequestId = 0;
 
 onMounted(async () => {
   try {
@@ -35,6 +49,58 @@ onMounted(async () => {
     isLoading.value = false;
   }
 });
+
+watch(searchQuery, () => {
+  if (searchDebounceId !== undefined) {
+    window.clearTimeout(searchDebounceId);
+  }
+
+  searchDebounceId = window.setTimeout(() => {
+    void runArchiveSearch();
+  }, 200);
+});
+
+onUnmounted(() => {
+  if (searchDebounceId !== undefined) {
+    window.clearTimeout(searchDebounceId);
+  }
+});
+
+async function runArchiveSearch(): Promise<void> {
+  const query = getNormalizedSearchQuery();
+  const requestId = ++searchRequestId;
+  searchErrorMessage.value = undefined;
+
+  if (query === '') {
+    archiveSearchResults.value = [];
+    isSearchLoading.value = false;
+    return;
+  }
+
+  isSearchLoading.value = true;
+
+  try {
+    const results = await searchArchiveGroups(query);
+
+    if (requestId === searchRequestId) {
+      archiveSearchResults.value = results;
+    }
+  } catch (error) {
+    if (requestId === searchRequestId) {
+      archiveSearchResults.value = [];
+      searchErrorMessage.value =
+        error instanceof Error ? error.message : 'Unable to search archive.';
+    }
+  } finally {
+    if (requestId === searchRequestId) {
+      isSearchLoading.value = false;
+    }
+  }
+}
+
+function getNormalizedSearchQuery(): string {
+  return searchQuery.value.trim();
+}
 
 function formatDateTime(timestamp: number): string {
   return new Intl.DateTimeFormat(undefined, {
@@ -53,6 +119,16 @@ function isGroupLoading(groupId: string): boolean {
 
 function getLoadedArchiveGroup(groupId: string): ArchiveGroup | undefined {
   return loadedArchiveGroups.value[groupId];
+}
+
+function getSearchResultItems(
+  searchResult: ArchiveGroupSearchResult
+): ArchiveItem[] {
+  const matchingItemIdSet = new Set(searchResult.matchingItemIds);
+
+  return searchResult.group.items.filter((item) =>
+    matchingItemIdSet.has(item.id)
+  );
 }
 
 async function handleToggleGroup(groupId: string): Promise<void> {
@@ -185,6 +261,10 @@ async function refreshArchiveData(): Promise<void> {
   archiveGroupSummaries.value = summaries;
   expandedGroupIds.value = new Set(Object.keys(nextLoadedArchiveGroups));
   loadedArchiveGroups.value = nextLoadedArchiveGroups;
+
+  if (isSearchMode.value) {
+    await runArchiveSearch();
+  }
 }
 
 async function ensureArchiveGroupLoaded(groupId: string): Promise<ArchiveGroup> {
@@ -245,6 +325,15 @@ function buildRestoreStatus(
     <section class="panel" aria-labelledby="archive-title">
       <p class="eyebrow">Archive</p>
       <h1 id="archive-title">Saved tabs</h1>
+      <label class="field archive-search-field">
+        <span class="field-label">Search archive</span>
+        <input
+          v-model="searchQuery"
+          type="search"
+          placeholder="Title, URL, or hostname"
+          aria-label="Search archive"
+        />
+      </label>
       <p v-if="isLoading">Loading archive...</p>
       <p v-else-if="errorMessage" class="error" role="alert">
         {{ errorMessage }}
@@ -252,14 +341,141 @@ function buildRestoreStatus(
       <p v-if="statusMessage" class="success" role="status">
         {{ statusMessage }}
       </p>
+      <p v-if="searchErrorMessage" class="error" role="alert">
+        {{ searchErrorMessage }}
+      </p>
       <p
-        v-if="!isLoading && !errorMessage && archiveGroupSummaries.length === 0"
+        v-if="
+          !isLoading &&
+          !errorMessage &&
+          !isSearchMode &&
+          archiveGroupSummaries.length === 0
+        "
         class="empty"
       >
         No archived tabs yet.
       </p>
+      <p
+        v-if="!isLoading && !errorMessage && isSearchMode && isSearchLoading"
+        class="muted"
+      >
+        Searching archive...
+      </p>
+      <p
+        v-if="
+          !isLoading &&
+          !errorMessage &&
+          isSearchMode &&
+          !isSearchLoading &&
+          !searchErrorMessage &&
+          archiveSearchResults.length === 0
+        "
+        class="empty"
+      >
+        No matching archived tabs.
+      </p>
       <ol
-        v-if="!isLoading && !errorMessage && archiveGroupSummaries.length > 0"
+        v-if="
+          !isLoading &&
+          !errorMessage &&
+          isSearchMode &&
+          !isSearchLoading &&
+          archiveSearchResults.length > 0
+        "
+        class="archive-group-list"
+      >
+        <li
+          v-for="searchResult in archiveSearchResults"
+          :key="searchResult.group.id"
+          class="archive-group"
+        >
+          <div class="archive-group-header">
+            <div>
+              <h2>{{ searchResult.summary.title }}</h2>
+              <p class="muted">
+                {{ formatDateTime(searchResult.summary.createdAt) }} ·
+                {{ searchResult.summary.source }}
+              </p>
+            </div>
+            <strong>
+              {{ searchResult.matchingItemIds.length }} /
+              {{ searchResult.group.items.length }}
+            </strong>
+          </div>
+          <div class="actions">
+            <button
+              class="primary-button"
+              type="button"
+              :disabled="isRestoring"
+              @click="handleRestoreGroup(searchResult.group.id)"
+            >
+              Restore group
+            </button>
+            <button
+              class="secondary-button"
+              type="button"
+              :disabled="isRestoring"
+              @click="handleDeleteGroup(searchResult.group.id)"
+            >
+              Delete group
+            </button>
+          </div>
+          <ol class="archive-item-list">
+            <li
+              v-for="item in getSearchResultItems(searchResult)"
+              :key="item.id"
+              class="archive-item"
+            >
+              <div class="archive-item-main">
+                <span class="candidate-title">{{ item.title }}</span>
+                <a
+                  class="candidate-url"
+                  :href="item.url"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {{ item.url }}
+                </a>
+                <span v-if="item.restoredAt" class="restored-label">
+                  Restored {{ formatDateTime(item.restoredAt) }}
+                </span>
+              </div>
+              <button
+                class="secondary-button"
+                type="button"
+                :disabled="isRestoring"
+                @click="handleRestoreItem(searchResult.group.id, item.id)"
+              >
+                Restore
+              </button>
+              <button
+                class="secondary-button"
+                type="button"
+                :disabled="isRestoring"
+                @click="handleDeleteItem(searchResult.group.id, item.id)"
+              >
+                Delete
+              </button>
+            </li>
+          </ol>
+          <p v-if="searchResult.group.closeResult" class="muted">
+            Closed
+            {{ searchResult.group.closeResult.closedTabIds.length }}
+            of
+            {{ searchResult.group.closeResult.attemptedTabIds.length }}
+            attempted tabs;
+            {{ searchResult.group.closeResult.failed.length }}
+            failed.
+          </p>
+        </li>
+      </ol>
+      <ol
+        v-if="
+          !isLoading &&
+          !errorMessage &&
+          !isSearchMode &&
+          archiveGroupSummaries.length > 0
+        "
         class="archive-group-list"
       >
         <li

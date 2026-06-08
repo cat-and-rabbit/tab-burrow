@@ -436,3 +436,50 @@ Tasks:
 Done when:
 
 - A non-developer user can understand what the extension will do before enabling it.
+
+## Plan update: Archive search
+
+Date: 2026-06-08
+
+Goal: Add Archive page search without undoing the summary-first, lazy-loaded
+Archive browsing design.
+
+Investigation:
+
+- Current `ArchiveItem` records already store the searchable restore metadata:
+  URL, title, favicon URL, last viewed time, archived time, and restore state.
+- Current `ArchiveGroupIndexEntry` is intentionally compact and does not include
+  item-level URLs or titles, so it is good for initial list rendering but not
+  sufficient for full archived-tab search.
+- Loading every `ArchiveGroup` body on each search would work functionally but
+  would conflict with the long-running-use storage design.
+
+Tasks:
+
+- Add a pure archive search module that normalizes query text and matches tokens
+  against archived tab title, URL, hostname, and archive group title.
+- Add per-group search documents, such as `archiveGroupSearch:<groupId>`, built
+  from already-stored archive metadata.
+- Update archive save, replace, item deletion, group deletion, restore-time
+  deletion, and legacy/pre-search migration paths so search documents stay in
+  sync with group records.
+- Treat search-document write failure during archive save as an archive-save
+  failure, preserving the archive-before-close guarantee.
+- Add an Archive page search field with debounced input.
+- Keep the empty-query Archive page on the existing collapsed summary list.
+- In non-empty search mode, show only matching groups and automatically reveal
+  matching tab rows so users do not need to expand every group manually.
+- Load full `ArchiveGroup` bodies only for matching groups that need display or
+  restore/delete actions.
+- Update requirements, data model, architecture, security/privacy notes, test
+  plan, and unit tests.
+
+Done when:
+
+- Empty-query Archive initial load still reads only compact summaries.
+- Search matches title, URL, hostname, and group title case-insensitively.
+- Search results reveal matching archived tab records with restore/delete
+  actions.
+- Search metadata is local-only and derived only from stored archive metadata.
+- Missing search documents for older archives are migrated or safely backfilled.
+- TypeScript typecheck and unit tests pass.

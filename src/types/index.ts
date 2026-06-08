@@ -2,7 +2,10 @@ export type {
   ArchiveGroup,
   ArchiveGroupIndex,
   ArchiveGroupIndexEntry,
+  ArchiveGroupSearchDocument,
+  ArchiveGroupSearchResult,
   ArchiveItem,
+  ArchiveItemSearchEntry,
   CloseResult
 } from './archive';
 export type {

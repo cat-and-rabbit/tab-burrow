@@ -19,6 +19,10 @@ MVP archive records may store:
 - Original tab/window/index metadata
 - Restore timestamp
 
+Archive search may also store local search tokens derived from the same archive
+metadata: archive group title, archived tab title, URL, and hostname. These
+tokens are browsing metadata and must stay in `chrome.storage.local`.
+
 MVP must not store:
 
 - Page body text
@@ -93,6 +97,8 @@ Never reverse this order.
 - User can opt in to removing successfully restored records from Archive.
 - User should have a visible way to limit or prune archive retention before
   archive history can grow without bound.
+- Archive search should use only local archive metadata and must not send
+  search queries or results outside the extension.
 
 ## Known limitations
 
@@ -112,6 +118,8 @@ Reviewed on 2026-06-07 for the current MVP implementation.
 - Production source does not include analytics or telemetry integrations.
 - Archive records are created from tab metadata only: URL, title, favicon URL, last viewed time, archived time, and original tab/window/index metadata.
 - Archive records do not include page body text, form inputs, cookies, screenshots, or analytics identifiers.
+- Archive search metadata is derived only from already-stored local archive
+  metadata and does not include page content.
 - Public privacy policy exists at `docs/PRIVACY_POLICY.md` and states local-only storage with no external transmission.
 - Protected tabs are covered by tests for active, pinned, audible, and incognito tabs.
 - Archive-before-close ordering is covered by tests that assert storage write happens before tab removal.

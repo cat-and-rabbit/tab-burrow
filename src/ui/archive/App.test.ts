@@ -9,6 +9,17 @@ describe('Archive page loading', () => {
 
     expect(source).toContain('loadArchiveGroupSummaries');
     expect(source).toContain('loadArchiveGroup(groupId)');
+    expect(source).toContain('searchArchiveGroups');
     expect(source).not.toContain('loadArchiveGroups');
+  });
+
+  it('keeps search results separate from manual group expansion', async () => {
+    const source = await readFile(ARCHIVE_APP_URL, 'utf8');
+
+    expect(source).toContain('v-model="searchQuery"');
+    expect(source).toContain('isSearchMode');
+    expect(source).toContain('archiveSearchResults');
+    expect(source).toContain('getSearchResultItems(searchResult)');
+    expect(source).toContain('!isSearchMode');
   });
 });

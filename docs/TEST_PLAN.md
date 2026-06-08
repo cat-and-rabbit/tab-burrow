@@ -44,6 +44,21 @@ Cases:
 - Does not include page content.
 - Handles missing title by falling back to URL.
 
+### Archive search matching
+
+Test pure query normalization and matching helpers.
+
+Cases:
+
+- Trims extra whitespace and treats case differences as equivalent.
+- Matches archive group title.
+- Matches archived tab title.
+- Matches full URL tokens.
+- Matches hostname tokens.
+- Requires every query token to match the same group or item.
+- Ignores empty queries.
+- Does not require Chrome APIs.
+
 ### Settings
 
 Cases:
@@ -76,6 +91,26 @@ Cases:
 - Runs configured retention/pruning before archive save and before any tab close.
 - If migration, pruning, or archive save fails, no tab removal is attempted.
 - Handles `chrome.storage.local` quota or write errors as archive-save failures.
+
+### Archive search storage
+
+Mock `chrome.storage.local`.
+
+Cases:
+
+- Saves a per-group search document when saving a new archive group.
+- Builds search tokens only from group title, item title, URL, and hostname.
+- Does not store page content in search documents.
+- Updates the search document when replacing a group or deleting archive items.
+- Removes the search document when deleting or pruning a group.
+- Updates or removes search entries when restore-time archive removal deletes
+  records.
+- Migrates or backfills missing search documents from existing stored group
+  bodies.
+- If a search-document write fails while saving a new archive group, no tab
+  removal is attempted.
+- Searches use batched search-document reads and do not load full group bodies
+  until matching groups need display or actions.
 
 ### Extension action cleanup
 
@@ -129,6 +164,22 @@ Cases:
   body before acting.
 - Refresh after restore updates the summary list and only reloads expanded group
   bodies that remain visible.
+
+### Archive page search
+
+Mock `chrome.storage.local` and restore/delete adapters.
+
+Cases:
+
+- Empty-query initial load renders the same collapsed summary list as the lazy
+  loading path.
+- Typing a search query shows matching groups only.
+- Matching tab rows are revealed in search mode without manually expanding each
+  group.
+- Clearing the search returns to the collapsed summary list.
+- Restore one item, restore a group, delete one item, and delete one group still
+  work from search results.
+- Search errors are reported without deleting archive data or closing tabs.
 
 ### Extension page navigation
 
@@ -186,6 +237,10 @@ Use a separate Chrome profile for manual testing.
 30. Clear those Options fields and confirm the archive limits are removed.
 31. Create enough archive groups to verify that saving one more group does not rewrite every historical group.
 32. Enable any configured archive retention or max-group limit and confirm pruning happens before stale tabs are closed.
+33. Search Archive by part of an archived tab title and confirm matching tab rows are shown.
+34. Search Archive by hostname or URL text and confirm matching groups are shown.
+35. Clear Archive search and confirm the normal collapsed group list returns.
+36. Restore and delete matching records from search results and confirm the results refresh correctly.
 
 ## Regression tests
 

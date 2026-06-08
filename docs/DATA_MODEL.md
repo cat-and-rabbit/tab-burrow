@@ -187,6 +187,14 @@ Group records should be stored under generated keys:
 type ArchiveGroupStorageKey = `archiveGroup:${string}`;
 ```
 
+Search support should not force the Archive page's empty-query initial load to
+read every `ArchiveGroup` body. Keep `ArchiveGroup` as the authoritative
+restore record and store search-specific metadata separately:
+
+```ts
+type ArchiveGroupSearchStorageKey = `archiveGroupSearch:${string}`;
+```
+
 The compact index should store group IDs newest-first and enough summary
 metadata to render the Archive list without reading every group body when
 possible.
@@ -211,6 +219,48 @@ export interface ArchiveGroupIndex {
 contain only compact group-level metadata. It must not duplicate tab item URLs or
 titles, because those belong in the per-group `ArchiveGroup` record and should be
 loaded lazily when a group is expanded or an action needs item-level data.
+
+The current split-key storage is suitable for restoration and lazy group
+loading, but it is not by itself ideal for full Archive search because
+item-level URL/title data lives only in `ArchiveGroup.items`. Searching all
+archived tab records by repeatedly loading every group body would undermine the
+lazy-loading design. Prefer separate per-group search documents:
+
+```ts
+export interface ArchiveGroupSearchDocument {
+  schemaVersion: 1;
+  groupId: string;
+  updatedAt: number;
+  groupTokens: string[];
+  items: ArchiveItemSearchEntry[];
+}
+
+export interface ArchiveItemSearchEntry {
+  itemId: string;
+  tokens: string[];
+}
+```
+
+Search tokens should be derived only from already-stored archive metadata:
+archive group title, archived tab title, URL, and hostname. Do not tokenize or
+store page content. Search result display should still load the authoritative
+`ArchiveGroup` body for matching groups before showing item titles, URLs,
+restore state, or delete/restore actions.
+
+Search documents must be maintained with the group record:
+
+- Saving a new archive group writes `archiveGroup:<id>`,
+  `archiveGroupSearch:<id>`, and the compact `archiveGroupIndex`.
+- Replacing a group or deleting archive items updates the matching search
+  document.
+- Deleting a group removes both the group body and search document.
+- Restore actions that keep records visible can leave searchable entries in
+  place; restore actions that remove records must update or delete the search
+  document.
+- If writing the group search document fails during archive save, treat it as
+  an archive-save failure and do not close tabs.
+- Legacy or pre-search archives can build missing search documents from the
+  stored `ArchiveGroup` body during migration or a conservative search backfill.
 
 Migration from the legacy `archiveGroups` array should be idempotent:
 

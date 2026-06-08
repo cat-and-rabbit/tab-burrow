@@ -63,6 +63,25 @@ describe('runManualArchiveAndClose', () => {
     expect(tabsApi.removedTabIds).toEqual([]);
   });
 
+  it('does not close tabs when archive search document save fails', async () => {
+    const storage = new FakeStorage();
+    const tabsApi = new FakeTabsRemoveApi();
+    storage.failSetForKeyPrefix = 'archiveGroupSearch:';
+
+    await expect(
+      runManualArchiveAndClose({
+        candidates: [candidate(1)],
+        settings: DEFAULT_SETTINGS,
+        archivedAt: ARCHIVED_AT,
+        storageArea: storage,
+        tabsApi,
+        getTabs: async () => tabsResult([tab(1)])
+      })
+    ).rejects.toThrow('storage unavailable');
+
+    expect(tabsApi.removedTabIds).toEqual([]);
+  });
+
   it('preserves archive records and reports partial close failures', async () => {
     const storage = new FakeStorage();
     const tabsApi = new FakeTabsRemoveApi(
@@ -136,6 +155,7 @@ describe('runManualArchiveAndClose', () => {
 class FakeStorage implements ExtensionStorageArea {
   values: Record<string, unknown> = {};
   private setCalls = 0;
+  failSetForKeyPrefix?: string;
 
   constructor(
     private readonly events: string[] = [],
@@ -156,6 +176,15 @@ class FakeStorage implements ExtensionStorageArea {
 
     if (this.failFirstSet !== undefined && this.setCalls === 1) {
       throw this.failFirstSet;
+    }
+
+    if (
+      this.failSetForKeyPrefix !== undefined &&
+      Object.keys(items).some((storageKey) =>
+        storageKey.startsWith(this.failSetForKeyPrefix ?? '')
+      )
+    ) {
+      throw new Error('storage unavailable');
     }
 
     this.values = {

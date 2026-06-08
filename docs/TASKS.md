@@ -359,3 +359,42 @@ Acceptance criteria:
 - Unit tests cover summary loading, expansion, restore/delete refresh, and no
   sequential `1 + N` reads on initial load.
 - `npm run typecheck` and `npm test` pass.
+
+## Task 21: Add Archive search
+
+Prompt for Codex:
+
+```text
+Add search to the Archive page. Search should match archived tab title, URL,
+hostname, and archive group title. Keep the normal empty-query Archive view
+summary-first and collapsed, without reading every archiveGroup:<id> body on
+initial load. Add per-group search metadata such as archiveGroupSearch:<id>
+derived only from stored archive metadata, keep it synchronized when archive
+groups are saved, replaced, deleted, pruned, restored-and-deleted, or migrated,
+and treat search-document write failure during archive save as an archive-save
+failure so tabs are not closed. In search mode, show matching groups and reveal
+matching tab rows automatically. Update docs and tests.
+```
+
+Acceptance criteria:
+
+- Empty-query Archive load still uses `loadArchiveGroupSummaries()` and does
+  not read every group body.
+- Search query normalization is deterministic, case-insensitive, and trims
+  extra whitespace.
+- Search matches group title, archived tab title, URL, and hostname.
+- Search results are grouped by archive group and reveal matching tab rows
+  without requiring manual group expansion.
+- Restore and delete actions still work from search results.
+- New archive saves write the group body, search document, and compact index in
+  the same archive-save path.
+- Search documents are updated or removed when groups/items are deleted,
+  pruned, or removed after restore.
+- Existing archives without search documents are migrated or conservatively
+  backfilled from stored group bodies.
+- Search metadata does not include page content and does not leave
+  `chrome.storage.local`.
+- Unit tests cover search matching, search storage synchronization, missing
+  search-document migration/backfill, Archive search UI behavior, and
+  archive-before-close failure handling for search-document write failures.
+- `npm run typecheck` and `npm test` pass.

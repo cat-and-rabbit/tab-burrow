@@ -43,3 +43,22 @@ export interface ArchiveGroupIndex {
   groupIds: string[];
   entries: ArchiveGroupIndexEntry[];
 }
+
+export interface ArchiveGroupSearchDocument {
+  schemaVersion: 1;
+  groupId: string;
+  updatedAt: number;
+  groupTokens: string[];
+  items: ArchiveItemSearchEntry[];
+}
+
+export interface ArchiveItemSearchEntry {
+  itemId: string;
+  tokens: string[];
+}
+
+export interface ArchiveGroupSearchResult {
+  summary: ArchiveGroupIndexEntry;
+  group: ArchiveGroup;
+  matchingItemIds: string[];
+}

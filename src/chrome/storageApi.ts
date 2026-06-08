@@ -1,8 +1,15 @@
 import { mergeSettingsWithDefaults } from '../core/settings';
 import {
+  createArchiveGroupSearchDocument,
+  findArchiveSearchMatches,
+  normalizeArchiveSearchQuery
+} from '../core/archiveSearch';
+import {
   STORAGE_KEYS,
   type ArchiveGroupIndex,
   type ArchiveGroupIndexEntry,
+  type ArchiveGroupSearchDocument,
+  type ArchiveGroupSearchResult,
   type ArchiveGroup,
   type LastRunSummary,
   type Settings
@@ -21,6 +28,7 @@ export interface ArchiveStorageOptions {
 }
 
 const ARCHIVE_GROUP_KEY_PREFIX = 'archiveGroup:';
+const ARCHIVE_GROUP_SEARCH_KEY_PREFIX = 'archiveGroupSearch:';
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export async function loadSettings(
@@ -87,6 +95,54 @@ export async function loadArchiveGroup(
   return loadArchiveGroupFromKey(groupId, storageArea);
 }
 
+export async function searchArchiveGroups(
+  query: string,
+  storageArea = getLocalStorageArea()
+): Promise<ArchiveGroupSearchResult[]> {
+  if (normalizeArchiveSearchQuery(query).length === 0) {
+    return [];
+  }
+
+  const archiveGroupIndex = await loadArchiveGroupIndex(storageArea);
+
+  if (archiveGroupIndex.groupIds.length === 0) {
+    return [];
+  }
+
+  const searchDocuments = await loadArchiveGroupSearchDocuments(
+    archiveGroupIndex.groupIds,
+    storageArea
+  );
+  const matches = findArchiveSearchMatches(query, searchDocuments);
+
+  if (matches.length === 0) {
+    return [];
+  }
+
+  const groupIds = matches.map((match) => match.groupId);
+  const groupsById = await loadArchiveGroupsById(groupIds, storageArea);
+  const summariesById = new Map(
+    archiveGroupIndex.entries.map((entry) => [entry.id, entry])
+  );
+
+  return matches
+    .map((match): ArchiveGroupSearchResult | undefined => {
+      const group = groupsById.get(match.groupId);
+      const summary = summariesById.get(match.groupId);
+
+      if (group === undefined || summary === undefined) {
+        return undefined;
+      }
+
+      return {
+        summary,
+        group,
+        matchingItemIds: match.matchingItemIds
+      };
+    })
+    .filter((result): result is ArchiveGroupSearchResult => result !== undefined);
+}
+
 export async function saveArchiveGroup(
   archiveGroup: ArchiveGroup,
   storageArea = getLocalStorageArea(),
@@ -101,6 +157,8 @@ export async function saveArchiveGroup(
 
   await storageArea.set({
     [archiveGroupStorageKey(archiveGroup.id)]: archiveGroup,
+    [archiveGroupSearchStorageKey(archiveGroup.id)]:
+      createArchiveGroupSearchDocument(archiveGroup),
     [STORAGE_KEYS.archiveGroupIndex]: nextArchiveGroupIndex
   });
 
@@ -120,6 +178,8 @@ export async function replaceArchiveGroup(
 
   await storageArea.set({
     [archiveGroupStorageKey(archiveGroup.id)]: archiveGroup,
+    [archiveGroupSearchStorageKey(archiveGroup.id)]:
+      createArchiveGroupSearchDocument(archiveGroup),
     [STORAGE_KEYS.archiveGroupIndex]: nextArchiveGroupIndex
   });
 
@@ -200,6 +260,8 @@ export async function deleteArchiveItemsFromGroup(
 
   await storageArea.set({
     [archiveGroupStorageKey(groupId)]: nextArchiveGroup,
+    [archiveGroupSearchStorageKey(groupId)]:
+      createArchiveGroupSearchDocument(nextArchiveGroup),
     [STORAGE_KEYS.archiveGroupIndex]: nextArchiveGroupIndex
   });
 
@@ -263,6 +325,10 @@ function archiveGroupStorageKey(groupId: string): string {
   return `${ARCHIVE_GROUP_KEY_PREFIX}${groupId}`;
 }
 
+function archiveGroupSearchStorageKey(groupId: string): string {
+  return `${ARCHIVE_GROUP_SEARCH_KEY_PREFIX}${groupId}`;
+}
+
 async function loadArchiveGroupIndex(
   storageArea: ExtensionStorageArea
 ): Promise<ArchiveGroupIndex> {
@@ -294,9 +360,16 @@ async function migrateLegacyArchiveGroups(
       archiveGroup
     ])
   );
+  const splitArchiveSearchDocuments = Object.fromEntries(
+    validArchiveGroups.map((archiveGroup) => [
+      archiveGroupSearchStorageKey(archiveGroup.id),
+      createArchiveGroupSearchDocument(archiveGroup)
+    ])
+  );
 
   await storageArea.set({
     ...splitArchiveGroups,
+    ...splitArchiveSearchDocuments,
     [STORAGE_KEYS.archiveGroupIndex]: archiveGroupIndex
   });
 
@@ -312,6 +385,94 @@ async function loadArchiveGroupFromKey(
   const archiveGroup = storedValues[storageKey];
 
   return isArchiveGroup(archiveGroup) ? archiveGroup : undefined;
+}
+
+async function loadArchiveGroupsById(
+  groupIds: readonly string[],
+  storageArea: ExtensionStorageArea
+): Promise<Map<string, ArchiveGroup>> {
+  if (groupIds.length === 0) {
+    return new Map();
+  }
+
+  const storageKeys = groupIds.map(archiveGroupStorageKey);
+  const storedValues = await storageArea.get(storageKeys);
+  const groupsById = new Map<string, ArchiveGroup>();
+
+  for (const storageKey of storageKeys) {
+    const archiveGroup = storedValues[storageKey];
+
+    if (isArchiveGroup(archiveGroup)) {
+      groupsById.set(archiveGroup.id, archiveGroup);
+    }
+  }
+
+  return groupsById;
+}
+
+async function loadArchiveGroupSearchDocuments(
+  groupIds: readonly string[],
+  storageArea: ExtensionStorageArea
+): Promise<ArchiveGroupSearchDocument[]> {
+  const storageKeys = groupIds.map(archiveGroupSearchStorageKey);
+  const storedValues = await storageArea.get(storageKeys);
+  const documentsByGroupId = new Map<string, ArchiveGroupSearchDocument>();
+  const missingGroupIds: string[] = [];
+
+  for (const groupId of groupIds) {
+    const storageKey = archiveGroupSearchStorageKey(groupId);
+    const searchDocument = storedValues[storageKey];
+
+    if (
+      isArchiveGroupSearchDocument(searchDocument) &&
+      searchDocument.groupId === groupId
+    ) {
+      documentsByGroupId.set(groupId, searchDocument);
+      continue;
+    }
+
+    missingGroupIds.push(groupId);
+  }
+
+  const backfilledDocuments = await backfillArchiveGroupSearchDocuments(
+    missingGroupIds,
+    storageArea
+  );
+
+  for (const searchDocument of backfilledDocuments) {
+    documentsByGroupId.set(searchDocument.groupId, searchDocument);
+  }
+
+  return groupIds
+    .map((groupId) => documentsByGroupId.get(groupId))
+    .filter(
+      (searchDocument): searchDocument is ArchiveGroupSearchDocument =>
+        searchDocument !== undefined
+    );
+}
+
+async function backfillArchiveGroupSearchDocuments(
+  groupIds: readonly string[],
+  storageArea: ExtensionStorageArea
+): Promise<ArchiveGroupSearchDocument[]> {
+  const groupsById = await loadArchiveGroupsById(groupIds, storageArea);
+  const searchDocuments = groupIds
+    .map((groupId) => groupsById.get(groupId))
+    .filter(isArchiveGroup)
+    .map((archiveGroup) => createArchiveGroupSearchDocument(archiveGroup));
+
+  if (searchDocuments.length > 0) {
+    await storageArea.set(
+      Object.fromEntries(
+        searchDocuments.map((searchDocument) => [
+          archiveGroupSearchStorageKey(searchDocument.groupId),
+          searchDocument
+        ])
+      )
+    );
+  }
+
+  return searchDocuments;
 }
 
 function emptyArchiveGroupIndex(): ArchiveGroupIndex {
@@ -412,7 +573,10 @@ async function removeArchiveGroupKeys(
     return;
   }
 
-  const storageKeys = groupIds.map(archiveGroupStorageKey);
+  const storageKeys = groupIds.flatMap((groupId) => [
+    archiveGroupStorageKey(groupId),
+    archiveGroupSearchStorageKey(groupId)
+  ]);
 
   if (storageArea.remove !== undefined) {
     await storageArea.remove(storageKeys);
@@ -503,6 +667,36 @@ function isArchiveGroupIndexEntry(
     (value.source === 'manual' || value.source === 'scheduled') &&
     typeof value.title === 'string' &&
     typeof value.itemCount === 'number'
+  );
+}
+
+function isArchiveGroupSearchDocument(
+  value: unknown
+): value is ArchiveGroupSearchDocument {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    value.schemaVersion === 1 &&
+    typeof value.groupId === 'string' &&
+    typeof value.updatedAt === 'number' &&
+    Array.isArray(value.groupTokens) &&
+    value.groupTokens.every((token) => typeof token === 'string') &&
+    Array.isArray(value.items) &&
+    value.items.every(isArchiveItemSearchEntry)
+  );
+}
+
+function isArchiveItemSearchEntry(value: unknown): boolean {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.itemId === 'string' &&
+    Array.isArray(value.tokens) &&
+    value.tokens.every((token) => typeof token === 'string')
   );
 }
 

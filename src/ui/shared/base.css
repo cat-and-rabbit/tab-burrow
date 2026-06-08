@@ -300,6 +300,10 @@ textarea {
   margin-top: 18px;
 }
 
+.archive-search-field {
+  margin: 16px 0;
+}
+
 .empty {
   padding: 12px;
   border: 1px solid #d8dee6;
