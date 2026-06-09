@@ -18,6 +18,7 @@ import { DEFAULT_SETTINGS, STORAGE_KEYS, type ArchiveGroup } from '../types';
 describe('DEFAULT_SETTINGS', () => {
   it('matches the documented MVP defaults', () => {
     expect(DEFAULT_SETTINGS).toEqual({
+      settingsVersion: 2,
       staleThresholdHours: 72,
       manualPreviewRequired: false,
       scheduledCleanupEnabled: false,
@@ -40,6 +41,35 @@ describe('DEFAULT_SETTINGS', () => {
     const settings = mergeSettingsWithDefaults({ archiveBeforeClose: false });
 
     expect(settings.archiveBeforeClose).toBe(true);
+  });
+});
+
+describe('settings version migration', () => {
+  it('drops legacy manualPreviewRequired saved before settingsVersion', () => {
+    const settings = mergeSettingsWithDefaults({
+      staleThresholdHours: 1,
+      manualPreviewRequired: true
+    });
+
+    expect(settings.manualPreviewRequired).toBe(false);
+    expect(settings.staleThresholdHours).toBe(1);
+    expect(settings.settingsVersion).toBe(2);
+  });
+
+  it('respects manualPreviewRequired saved with the current version', () => {
+    const settings = mergeSettingsWithDefaults({
+      settingsVersion: 2,
+      manualPreviewRequired: true
+    });
+
+    expect(settings.manualPreviewRequired).toBe(true);
+  });
+
+  it('always stamps merged settings with the current version', () => {
+    expect(mergeSettingsWithDefaults(undefined).settingsVersion).toBe(2);
+    expect(
+      mergeSettingsWithDefaults({ settingsVersion: 1 }).settingsVersion
+    ).toBe(2);
   });
 });
 

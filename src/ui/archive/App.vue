@@ -17,6 +17,7 @@ import type {
   Settings
 } from '../../types';
 import { confirmGroupRestore } from './restoreConfirmation';
+import { t } from '../shared/i18n';
 
 const isLoading = ref(true);
 const isRestoring = ref(false);
@@ -45,7 +46,7 @@ onMounted(async () => {
     settings.value = loadedSettings;
   } catch (error) {
     errorMessage.value =
-      error instanceof Error ? error.message : 'Unable to load archive.';
+      error instanceof Error ? error.message : t('archiveLoadErrorFallback');
   } finally {
     isLoading.value = false;
   }
@@ -90,7 +91,7 @@ async function runArchiveSearch(): Promise<void> {
     if (requestId === searchRequestId) {
       archiveSearchResults.value = [];
       searchErrorMessage.value =
-        error instanceof Error ? error.message : 'Unable to search archive.';
+        error instanceof Error ? error.message : t('archiveSearchErrorFallback');
     }
   } finally {
     if (requestId === searchRequestId) {
@@ -146,7 +147,9 @@ async function handleToggleGroup(groupId: string): Promise<void> {
     expandedGroupIds.value = addSetValue(expandedGroupIds.value, groupId);
   } catch (error) {
     errorMessage.value =
-      error instanceof Error ? error.message : 'Unable to load archived tabs.';
+      error instanceof Error
+        ? error.message
+        : t('archiveGroupLoadErrorFallback');
   }
 }
 
@@ -169,7 +172,9 @@ async function handleRestoreItem(groupId: string, itemId: string): Promise<void>
     );
   } catch (error) {
     errorMessage.value =
-      error instanceof Error ? error.message : 'Unable to restore tab.';
+      error instanceof Error
+        ? error.message
+        : t('archiveRestoreItemErrorFallback');
   } finally {
     isRestoring.value = false;
   }
@@ -211,14 +216,16 @@ async function handleRestoreGroup(
     );
   } catch (error) {
     errorMessage.value =
-      error instanceof Error ? error.message : 'Unable to restore group.';
+      error instanceof Error
+        ? error.message
+        : t('archiveRestoreGroupErrorFallback');
   } finally {
     isRestoring.value = false;
   }
 }
 
 async function handleDeleteGroup(groupId: string): Promise<void> {
-  if (!window.confirm('Delete this archived group? This cannot be undone.')) {
+  if (!window.confirm(t('archiveDeleteGroupConfirm'))) {
     return;
   }
 
@@ -232,17 +239,17 @@ async function handleDeleteGroup(groupId: string): Promise<void> {
     delete remainingGroups[groupId];
     loadedArchiveGroups.value = remainingGroups;
     await refreshArchiveData();
-    statusMessage.value = 'Deleted archived group.';
+    statusMessage.value = t('archiveDeletedGroup');
   } catch (error) {
     errorMessage.value =
       error instanceof Error
         ? error.message
-        : 'Unable to delete archived group.';
+        : t('archiveDeleteGroupErrorFallback');
   }
 }
 
 async function handleDeleteItem(groupId: string, itemId: string): Promise<void> {
-  if (!window.confirm('Delete this archived tab? This cannot be undone.')) {
+  if (!window.confirm(t('archiveDeleteItemConfirm'))) {
     return;
   }
 
@@ -252,10 +259,12 @@ async function handleDeleteItem(groupId: string, itemId: string): Promise<void> 
   try {
     await deleteArchiveItemsFromGroup(groupId, [itemId]);
     await refreshArchiveData();
-    statusMessage.value = 'Deleted archived tab.';
+    statusMessage.value = t('archiveDeletedItem');
   } catch (error) {
     errorMessage.value =
-      error instanceof Error ? error.message : 'Unable to delete archived tab.';
+      error instanceof Error
+        ? error.message
+        : t('archiveDeleteItemErrorFallback');
   }
 }
 
@@ -327,32 +336,38 @@ function buildRestoreStatus(
   deletedRestoredRecords: boolean
 ): string {
   const restoredMessage = deletedRestoredRecords
-    ? `Restored ${restoredCount} tabs and removed them from archive.`
-    : `Restored ${restoredCount} tabs.`;
+    ? t('archiveRestoredAndRemovedCount', [restoredCount])
+    : t('archiveRestoredCount', [restoredCount]);
 
   if (failedCount === 0) {
     return restoredMessage;
   }
 
-  return `${restoredMessage} ${failedCount} failed.`;
+  return `${restoredMessage} ${t('archiveRestoreFailedSuffix', [failedCount])}`;
+}
+
+function formatGroupSource(source: 'manual' | 'scheduled'): string {
+  return source === 'manual'
+    ? t('archiveSourceManual')
+    : t('archiveSourceScheduled');
 }
 </script>
 
 <template>
   <main class="page">
     <section class="panel" aria-labelledby="archive-title">
-      <p class="eyebrow">Archive</p>
-      <h1 id="archive-title">Saved tabs</h1>
+      <p class="eyebrow">{{ t('archiveEyebrow') }}</p>
+      <h1 id="archive-title">{{ t('archiveTitle') }}</h1>
       <label class="field archive-search-field">
-        <span class="field-label">Search archive</span>
+        <span class="field-label">{{ t('archiveSearchLabel') }}</span>
         <input
           v-model="searchQuery"
           type="search"
-          placeholder="Title, URL, or hostname"
-          aria-label="Search archive"
+          :placeholder="t('archiveSearchPlaceholder')"
+          :aria-label="t('archiveSearchLabel')"
         />
       </label>
-      <p v-if="isLoading">Loading archive...</p>
+      <p v-if="isLoading">{{ t('archiveLoading') }}</p>
       <p v-else-if="errorMessage" class="error" role="alert">
         {{ errorMessage }}
       </p>
@@ -371,13 +386,13 @@ function buildRestoreStatus(
         "
         class="empty"
       >
-        No archived tabs yet.
+        {{ t('archiveEmpty') }}
       </p>
       <p
         v-if="!isLoading && !errorMessage && isSearchMode && isSearchLoading"
         class="muted"
       >
-        Searching archive...
+        {{ t('archiveSearching') }}
       </p>
       <p
         v-if="
@@ -390,7 +405,7 @@ function buildRestoreStatus(
         "
         class="empty"
       >
-        No matching archived tabs.
+        {{ t('archiveNoMatches') }}
       </p>
       <ol
         v-if="
@@ -412,7 +427,7 @@ function buildRestoreStatus(
               <h2>{{ searchResult.summary.title }}</h2>
               <p class="muted">
                 {{ formatDateTime(searchResult.summary.createdAt) }} ·
-                {{ searchResult.summary.source }}
+                {{ formatGroupSource(searchResult.summary.source) }}
               </p>
             </div>
             <strong>
@@ -433,7 +448,7 @@ function buildRestoreStatus(
                 )
               "
             >
-              Restore group
+              {{ t('archiveRestoreGroup') }}
             </button>
             <button
               class="secondary-button"
@@ -441,7 +456,7 @@ function buildRestoreStatus(
               :disabled="isRestoring"
               @click="handleDeleteGroup(searchResult.group.id)"
             >
-              Delete group
+              {{ t('archiveDeleteGroup') }}
             </button>
           </div>
           <ol class="archive-item-list">
@@ -461,7 +476,7 @@ function buildRestoreStatus(
                   {{ item.url }}
                 </a>
                 <span v-if="item.restoredAt" class="restored-label">
-                  Restored {{ formatDateTime(item.restoredAt) }}
+                  {{ t('archiveRestoredAt', [formatDateTime(item.restoredAt)]) }}
                 </span>
               </div>
               <button
@@ -470,7 +485,7 @@ function buildRestoreStatus(
                 :disabled="isRestoring"
                 @click="handleRestoreItem(searchResult.group.id, item.id)"
               >
-                Restore
+                {{ t('archiveRestore') }}
               </button>
               <button
                 class="secondary-button"
@@ -478,18 +493,18 @@ function buildRestoreStatus(
                 :disabled="isRestoring"
                 @click="handleDeleteItem(searchResult.group.id, item.id)"
               >
-                Delete
+                {{ t('archiveDelete') }}
               </button>
             </li>
           </ol>
           <p v-if="searchResult.group.closeResult" class="muted">
-            Closed
-            {{ searchResult.group.closeResult.closedTabIds.length }}
-            of
-            {{ searchResult.group.closeResult.attemptedTabIds.length }}
-            attempted tabs;
-            {{ searchResult.group.closeResult.failed.length }}
-            failed.
+            {{
+              t('archiveCloseSummary', [
+                searchResult.group.closeResult.closedTabIds.length,
+                searchResult.group.closeResult.attemptedTabIds.length,
+                searchResult.group.closeResult.failed.length
+              ])
+            }}
           </p>
         </li>
       </ol>
@@ -511,7 +526,8 @@ function buildRestoreStatus(
             <div>
               <h2>{{ group.title }}</h2>
               <p class="muted">
-                {{ formatDateTime(group.createdAt) }} · {{ group.source }}
+                {{ formatDateTime(group.createdAt) }} ·
+                {{ formatGroupSource(group.source) }}
               </p>
             </div>
             <strong>{{ group.itemCount }}</strong>
@@ -525,10 +541,10 @@ function buildRestoreStatus(
             >
               {{
                 isGroupExpanded(group.id)
-                  ? 'Hide tabs'
+                  ? t('archiveHideTabs')
                   : isGroupLoading(group.id)
-                    ? 'Loading...'
-                    : 'Show tabs'
+                    ? t('archiveLoadingTabs')
+                    : t('archiveShowTabs')
               }}
             </button>
             <button
@@ -537,7 +553,7 @@ function buildRestoreStatus(
               :disabled="isRestoring"
               @click="handleRestoreGroup(group.id, group.itemCount)"
             >
-              Restore group
+              {{ t('archiveRestoreGroup') }}
             </button>
             <button
               class="secondary-button"
@@ -545,7 +561,7 @@ function buildRestoreStatus(
               :disabled="isRestoring"
               @click="handleDeleteGroup(group.id)"
             >
-              Delete group
+              {{ t('archiveDeleteGroup') }}
             </button>
           </div>
           <ol
@@ -563,7 +579,7 @@ function buildRestoreStatus(
                   {{ item.url }}
                 </a>
                 <span v-if="item.restoredAt" class="restored-label">
-                  Restored {{ formatDateTime(item.restoredAt) }}
+                  {{ t('archiveRestoredAt', [formatDateTime(item.restoredAt)]) }}
                 </span>
               </div>
               <button
@@ -572,7 +588,7 @@ function buildRestoreStatus(
                 :disabled="isRestoring"
                 @click="handleRestoreItem(group.id, item.id)"
               >
-                Restore
+                {{ t('archiveRestore') }}
               </button>
               <button
                 class="secondary-button"
@@ -580,7 +596,7 @@ function buildRestoreStatus(
                 :disabled="isRestoring"
                 @click="handleDeleteItem(group.id, item.id)"
               >
-                Delete
+                {{ t('archiveDelete') }}
               </button>
             </li>
           </ol>
@@ -590,16 +606,15 @@ function buildRestoreStatus(
             "
             class="muted"
           >
-            Closed
-            {{ getLoadedArchiveGroup(group.id)?.closeResult?.closedTabIds.length }}
-            of
             {{
-              getLoadedArchiveGroup(group.id)?.closeResult?.attemptedTabIds
-                .length
+              t('archiveCloseSummary', [
+                getLoadedArchiveGroup(group.id)?.closeResult?.closedTabIds
+                  .length ?? 0,
+                getLoadedArchiveGroup(group.id)?.closeResult?.attemptedTabIds
+                  .length ?? 0,
+                getLoadedArchiveGroup(group.id)?.closeResult?.failed.length ?? 0
+              ])
             }}
-            attempted tabs;
-            {{ getLoadedArchiveGroup(group.id)?.closeResult?.failed.length }}
-            failed.
           </p>
         </li>
       </ol>

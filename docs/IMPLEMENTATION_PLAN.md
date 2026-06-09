@@ -636,3 +636,80 @@ Done when:
 - Requirements, architecture, test plan, task history, README, and entrypoint
   docs reflect the controlled restore and product-name behavior.
 - TypeScript typecheck, unit tests, and build pass.
+
+## Plan update: Localization and dark mode
+
+Date: 2026-06-10
+
+Goal: Localize all user-facing extension text through `chrome.i18n` with
+English and Japanese catalogs, and make every extension page follow the OS
+light/dark appearance.
+
+Tasks:
+
+- Keep `src/i18n/en.json` and `src/i18n/ja.json` as the single source of truth
+  in Chrome `messages.json` format.
+- Generate `public/_locales/<locale>/messages.json` with
+  `scripts/generate-locales.mjs` (`npm run locales`, wired into `npm run
+  build`) and fail the build when locale key sets drift.
+- Switch the manifest name, description, and action title to `__MSG_*__`
+  placeholders with `default_locale: "en"`.
+- Add a `t(key, substitutions)` helper (`src/ui/shared/i18n.ts`) that wraps
+  `chrome.i18n.getMessage` and falls back to the bundled English catalog when
+  `chrome.i18n` is unavailable (unit tests) or a key is missing.
+- Replace hard-coded strings in popup, Options, and Archive UIs, confirm
+  dialogs, and status/error fallbacks. Stored archive data such as group
+  titles is not re-localized.
+- Rebuild `src/ui/shared/base.css` on semantic CSS custom properties, override
+  them under `@media (prefers-color-scheme: dark)`, and set
+  `color-scheme: light dark` for native controls.
+- Add unit tests for fallback substitution, locale key parity, and per-key
+  placeholder parity.
+
+Done when:
+
+- Chrome set to Japanese shows Japanese UI text; any other language falls back
+  to English.
+- All three extension pages render correctly in OS light and dark mode.
+- Locale key drift fails `npm run build`.
+- TypeScript typecheck, unit tests, and build pass.
+
+## Plan update: Settings version migration keeps one-click cleanup
+
+Date: 2026-06-10
+
+Goal: Restore the intended default left-click behavior (immediate Archive and
+close, no popup) for installs that stored settings under old builds.
+
+Investigation:
+
+- The initial MVP declared `default_popup` in the manifest and defaulted
+  `manualPreviewRequired` to true, so left-click always opened the preview
+  popup.
+- "Extension action runs cleanup directly" (2026-06-07) and "Manual preview
+  setting controls action popup" (2026-06-09) intentionally changed the
+  default to one-click cleanup with the popup as an explicit opt-in.
+- Installs that saved settings while the old default was true persisted
+  `manualPreviewRequired: true` into `chrome.storage.local`. Because stored
+  values win over defaults, updated builds kept opening the popup even though
+  the default had changed — the stored true was a stale default, not a user
+  choice.
+
+Tasks:
+
+- Add `settingsVersion` (currently 2) to `Settings` and stamp it on every
+  merge and save.
+- In `mergeSettingsWithDefaults()`, resolve `manualPreviewRequired` to false
+  for stored settings without a `settingsVersion` stamp; honor the stored
+  value only when `settingsVersion >= 2`. Other stored settings are kept.
+- Record the one-click intent in requirements, architecture, data model, and
+  AGENTS so a future change does not reintroduce a default popup.
+- Add unit tests for legacy migration, versioned opt-in, and version stamping.
+
+Done when:
+
+- After updating from a pre-`settingsVersion` build, left-click runs Archive
+  and close immediately without a popup.
+- Enabling "Preview before manual cleanup" in the new Options UI persists and
+  is honored across reloads.
+- TypeScript typecheck, unit tests, and build pass.

@@ -39,6 +39,10 @@ Default behavior must be conservative:
 - Do not close the final remaining normal tab in a window by default.
 - Extension action left-click is an explicit manual cleanup command: archive
   and close stale tabs, then open the Archive page.
+- The action preview popup is strictly opt-in via `manualPreviewRequired`
+  (default false). Never reintroduce a popup as the default click behavior;
+  stored settings without a `settingsVersion` stamp migrate
+  `manualPreviewRequired` to false because the old default was true.
 - Automatic cleanup must be opt-in.
 - Respect user-defined excluded domains.
 

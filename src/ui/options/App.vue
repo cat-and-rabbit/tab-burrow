@@ -11,6 +11,7 @@ import {
   scheduleIntervalHoursToMinutes,
   schedulePeriodMinutesToHours
 } from '../../core/settings';
+import { t } from '../shared/i18n';
 import type { Settings } from '../../types';
 
 const STALE_THRESHOLD_MIN_HOURS = 1;
@@ -45,7 +46,7 @@ onMounted(async () => {
     setFormValues(loadedSettings);
   } catch (error) {
     errorMessage.value =
-      error instanceof Error ? error.message : 'Unable to load settings.';
+      error instanceof Error ? error.message : t('optionsLoadErrorFallback');
   } finally {
     isLoading.value = false;
   }
@@ -69,8 +70,10 @@ async function handleSubmit(): Promise<void> {
     threshold < STALE_THRESHOLD_MIN_HOURS ||
     threshold > STALE_THRESHOLD_MAX_HOURS
   ) {
-    errorMessage.value =
-      'Hours since last viewed must be a whole number from 1 to 8760.';
+    errorMessage.value = t('optionsThresholdValidation', [
+      STALE_THRESHOLD_MIN_HOURS,
+      STALE_THRESHOLD_MAX_HOURS
+    ]);
     return;
   }
 
@@ -82,21 +85,23 @@ async function handleSubmit(): Promise<void> {
       scheduleInterval < SCHEDULE_INTERVAL_MIN_HOURS ||
       scheduleInterval > SCHEDULE_INTERVAL_MAX_HOURS
     ) {
-      errorMessage.value =
-        'Execution interval must be a whole number from 1 to 720 hours.';
+      errorMessage.value = t('optionsIntervalValidation', [
+        SCHEDULE_INTERVAL_MIN_HOURS,
+        SCHEDULE_INTERVAL_MAX_HOURS
+      ]);
       return;
     }
 
     schedulePeriodMinutes = scheduleIntervalHoursToMinutes(scheduleInterval);
     if (!isValidSchedulePeriodMinutes(schedulePeriodMinutes)) {
-      errorMessage.value = 'Execution interval must be greater than 0.';
+      errorMessage.value = t('optionsIntervalPositiveValidation');
       return;
     }
   }
 
   const retentionDays = parseOptionalWholeNumber(
     archiveRetentionDays.value,
-    'Archive retention',
+    t('optionsRetentionLabel'),
     ARCHIVE_RETENTION_MIN_DAYS,
     ARCHIVE_RETENTION_MAX_DAYS,
     isValidArchiveRetentionDays
@@ -107,7 +112,7 @@ async function handleSubmit(): Promise<void> {
 
   const archiveGroupLimit = parseOptionalWholeNumber(
     maxArchiveGroups.value,
-    'Maximum archive groups',
+    t('optionsMaxGroupsLabel'),
     MAX_ARCHIVE_GROUPS_MIN,
     MAX_ARCHIVE_GROUPS_MAX,
     isValidMaxArchiveGroups
@@ -133,10 +138,10 @@ async function handleSubmit(): Promise<void> {
       )
     });
     setFormValues(savedSettings);
-    showToast('Saved.');
+    showToast(t('optionsSaved'));
   } catch (error) {
     errorMessage.value =
-      error instanceof Error ? error.message : 'Unable to save settings.';
+      error instanceof Error ? error.message : t('optionsSaveErrorFallback');
   } finally {
     isSaving.value = false;
   }
@@ -177,7 +182,7 @@ function parseOptionalWholeNumber(
 
   const parsedValue = Number(value);
   if (!validator(parsedValue) || parsedValue < min || parsedValue > max) {
-    errorMessage.value = `${label} must be a whole number from ${min} to ${max}.`;
+    errorMessage.value = t('optionsRangeValidation', [label, min, max]);
     return undefined;
   }
 
@@ -210,15 +215,15 @@ function dismissToast(): void {
 <template>
   <main class="page">
     <section class="panel" aria-labelledby="options-title">
-      <p class="eyebrow">Options</p>
-      <h1 id="options-title">Settings</h1>
-      <p v-if="isLoading">Loading settings...</p>
+      <p class="eyebrow">{{ t('optionsEyebrow') }}</p>
+      <h1 id="options-title">{{ t('optionsTitle') }}</h1>
+      <p v-if="isLoading">{{ t('optionsLoading') }}</p>
       <form v-else class="form" @submit.prevent="handleSubmit">
         <fieldset class="settings-section">
-          <legend>What counts as old</legend>
+          <legend>{{ t('optionsSectionStale') }}</legend>
 
           <label class="field">
-            <span class="field-label">Hours since last viewed</span>
+            <span class="field-label">{{ t('optionsStaleThresholdLabel') }}</span>
             <span class="input-with-suffix">
               <input
                 v-model="staleThresholdHours"
@@ -229,64 +234,59 @@ function dismissToast(): void {
                 inputmode="numeric"
                 required
               />
-              <span class="input-suffix">hours</span>
+              <span class="input-suffix">{{ t('optionsUnitHours') }}</span>
             </span>
             <span class="help-text">
-              Tabs become archive candidates after this many hours since they
-              were last active in a Chrome window. Chrome does not treat page
-              edits, scrolling, or form activity as a new viewed time.
+              {{ t('optionsStaleThresholdHelp') }}
             </span>
           </label>
 
           <label class="check-field">
             <input v-model="includeDiscardedTabs" type="checkbox" />
             <span class="check-copy">
-              <span>Include memory-discarded tabs</span>
+              <span>{{ t('optionsIncludeDiscardedLabel') }}</span>
               <span class="help-text">
-                Chrome may unload background tabs to save memory; keep this on
-                if those tabs should still be eligible.
+                {{ t('optionsIncludeDiscardedHelp') }}
               </span>
             </span>
           </label>
 
           <label class="field">
-            <span class="field-label">Excluded domains</span>
+            <span class="field-label">{{ t('optionsExcludedDomainsLabel') }}</span>
             <textarea
               v-model="excludedDomainsText"
               rows="6"
               placeholder="example.com&#10;*.example.com"
             />
             <span class="help-text">
-              Enter one domain per line. Use example.com for an exact hostname
-              or *.example.com for subdomains.
+              {{ t('optionsExcludedDomainsHelp') }}
             </span>
           </label>
         </fieldset>
 
         <fieldset class="settings-section">
-          <legend>When cleanup runs</legend>
+          <legend>{{ t('optionsSectionSchedule') }}</legend>
 
           <label class="check-field">
             <input v-model="manualPreviewRequired" type="checkbox" />
             <span class="check-copy">
-              <span>Preview before manual cleanup</span>
+              <span>{{ t('optionsPreviewLabel') }}</span>
               <span class="help-text">
-                Left-clicking the extension icon opens the preview popup before
-                Archive and close.
+                {{ t('optionsPreviewHelp') }}
               </span>
             </span>
           </label>
 
           <label class="check-field">
             <input v-model="scheduledCleanupEnabled" type="checkbox" />
-            <span>Enable scheduled cleanup</span>
+            <span>{{ t('optionsScheduledLabel') }}</span>
           </label>
 
           <label
             class="field"
             :class="{ 'field-disabled': !scheduledCleanupEnabled }"
           >
-            <span class="field-label">Execution interval</span>
+            <span class="field-label">{{ t('optionsIntervalLabel') }}</span>
             <span class="input-with-suffix">
               <input
                 v-model="scheduleIntervalHours"
@@ -298,30 +298,29 @@ function dismissToast(): void {
                 inputmode="numeric"
                 required
               />
-              <span class="input-suffix">hours</span>
+              <span class="input-suffix">{{ t('optionsUnitHours') }}</span>
             </span>
             <span class="help-text">
-              Used only when scheduled cleanup is enabled.
+              {{ t('optionsIntervalHelp') }}
             </span>
           </label>
         </fieldset>
 
         <fieldset class="settings-section">
-          <legend>Archive behavior</legend>
+          <legend>{{ t('optionsSectionArchive') }}</legend>
 
           <label class="check-field">
             <input v-model="deleteRestoredArchiveRecords" type="checkbox" />
             <span class="check-copy">
-              <span>Remove restored records from Archive</span>
+              <span>{{ t('optionsDeleteRestoredLabel') }}</span>
               <span class="help-text">
-                When a tab restores successfully, remove that saved record
-                instead of keeping it marked as restored.
+                {{ t('optionsDeleteRestoredHelp') }}
               </span>
             </span>
           </label>
 
           <label class="field">
-            <span class="field-label">Archive retention</span>
+            <span class="field-label">{{ t('optionsRetentionLabel') }}</span>
             <span class="input-with-suffix">
               <input
                 v-model="archiveRetentionDays"
@@ -330,18 +329,17 @@ function dismissToast(): void {
                 step="1"
                 type="number"
                 inputmode="numeric"
-                placeholder="No limit"
+                :placeholder="t('optionsNoLimitPlaceholder')"
               />
-              <span class="input-suffix">days</span>
+              <span class="input-suffix">{{ t('optionsUnitDays') }}</span>
             </span>
             <span class="help-text">
-              Leave blank to keep records until you delete them. When set, older
-              archive groups are pruned before a cleanup closes tabs.
+              {{ t('optionsRetentionHelp') }}
             </span>
           </label>
 
           <label class="field">
-            <span class="field-label">Maximum archive groups</span>
+            <span class="field-label">{{ t('optionsMaxGroupsLabel') }}</span>
             <input
               v-model="maxArchiveGroups"
               :min="MAX_ARCHIVE_GROUPS_MIN"
@@ -349,11 +347,10 @@ function dismissToast(): void {
               step="1"
               type="number"
               inputmode="numeric"
-              placeholder="No limit"
+              :placeholder="t('optionsNoLimitPlaceholder')"
             />
             <span class="help-text">
-              Leave blank for no group count limit. When set, the oldest groups
-              are pruned before a new archive group is saved.
+              {{ t('optionsMaxGroupsHelp') }}
             </span>
           </label>
         </fieldset>
@@ -361,7 +358,7 @@ function dismissToast(): void {
         <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
         <div class="actions">
           <button class="primary-button" type="submit" :disabled="isSaving">
-            {{ isSaving ? 'Saving...' : 'Save' }}
+            {{ isSaving ? t('optionsSaving') : t('optionsSave') }}
           </button>
         </div>
       </form>

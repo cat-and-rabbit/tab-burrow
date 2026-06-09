@@ -1,5 +1,6 @@
 import {
   DEFAULT_SETTINGS,
+  SETTINGS_VERSION,
   type AllowedScheme,
   type Settings
 } from '../types/settings';
@@ -79,13 +80,16 @@ export function mergeSettingsWithDefaults(stored: unknown): Settings {
   }
 
   const settings: Settings = {
+    settingsVersion: SETTINGS_VERSION,
     staleThresholdHours: isValidStaleThresholdHours(stored.staleThresholdHours)
       ? stored.staleThresholdHours
       : DEFAULT_SETTINGS.staleThresholdHours,
-    manualPreviewRequired: booleanOrDefault(
-      stored.manualPreviewRequired,
-      DEFAULT_SETTINGS.manualPreviewRequired
-    ),
+    manualPreviewRequired: isVersionedSettings(stored)
+      ? booleanOrDefault(
+          stored.manualPreviewRequired,
+          DEFAULT_SETTINGS.manualPreviewRequired
+        )
+      : DEFAULT_SETTINGS.manualPreviewRequired,
     scheduledCleanupEnabled: booleanOrDefault(
       stored.scheduledCleanupEnabled,
       DEFAULT_SETTINGS.scheduledCleanupEnabled
@@ -152,6 +156,16 @@ function cloneDefaultSettings(): Settings {
 
 function isPositiveFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+// Settings saved before SETTINGS_VERSION existed inherited the old
+// manualPreviewRequired default (true). Treat that legacy value as the old
+// default rather than a user choice so action clicks stay immediate.
+function isVersionedSettings(stored: Record<string, unknown>): boolean {
+  return (
+    typeof stored.settingsVersion === 'number' &&
+    stored.settingsVersion >= SETTINGS_VERSION
+  );
 }
 
 function booleanOrDefault(value: unknown, fallback: boolean): boolean {

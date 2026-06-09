@@ -1,0 +1,335 @@
+{
+  "extensionName": {
+    "message": "Tab Burrow"
+  },
+  "extensionDescription": {
+    "message": "一定時間見ていないタブをローカルのアーカイブに保存してから閉じる拡張機能です。"
+  },
+  "actionTitle": {
+    "message": "古いタブをアーカイブ"
+  },
+  "popupTitle": {
+    "message": "プレビュー"
+  },
+  "popupScanning": {
+    "message": "開いているタブをスキャンしています..."
+  },
+  "popupScanErrorFallback": {
+    "message": "タブをスキャンできませんでした。"
+  },
+  "popupCandidateSummary": {
+    "message": "しきい値 $2 時間で、古いタブの候補が $1 件見つかりました。"
+  },
+  "popupScanStats": {
+    "message": "$2 件中 $1 件のタブをスキャンしました。$3 件は保護対象または対象外です。"
+  },
+  "popupMissingMetadata": {
+    "message": "$1 件のタブは、必要な Chrome のメタデータが取得できなかったためスキップされました。"
+  },
+  "popupCandidatesHeading": {
+    "message": "候補"
+  },
+  "popupNoCandidates": {
+    "message": "今回の条件に一致する古いタブはありませんでした。"
+  },
+  "popupSkippedTabsSummary": {
+    "message": "スキップされたタブ"
+  },
+  "popupArchiveAndClose": {
+    "message": "アーカイブして閉じる"
+  },
+  "popupWorking": {
+    "message": "実行中..."
+  },
+  "popupArchiveButtonTitle": {
+    "message": "先にタブをアーカイブし、アーカイブできたタブだけを閉じます。"
+  },
+  "popupArchiveSuccess": {
+    "message": "$1 件のタブをアーカイブして閉じました。"
+  },
+  "popupArchivePartial": {
+    "message": "$1 件のタブをアーカイブし、$2 件を閉じました（$3 件は失敗）。"
+  },
+  "popupArchiveErrorFallback": {
+    "message": "タブを閉じる前のアーカイブ処理に失敗しました。"
+  },
+  "popupPagesNavLabel": {
+    "message": "拡張機能のページ"
+  },
+  "popupOpenArchive": {
+    "message": "アーカイブ"
+  },
+  "popupOpenPageErrorFallback": {
+    "message": "拡張機能のページを開けませんでした。"
+  },
+  "skipReasonActiveTab": {
+    "message": "アクティブ"
+  },
+  "skipReasonPinnedTab": {
+    "message": "ピン留め"
+  },
+  "skipReasonAudibleTab": {
+    "message": "音声を再生中"
+  },
+  "skipReasonIncognitoTab": {
+    "message": "シークレット"
+  },
+  "skipReasonDiscardedTab": {
+    "message": "メモリ解放済み"
+  },
+  "skipReasonUnsupportedScheme": {
+    "message": "対象外の URL"
+  },
+  "skipReasonExcludedDomain": {
+    "message": "除外ドメイン"
+  },
+  "skipReasonMissingLastAccessed": {
+    "message": "最終表示時刻が不明"
+  },
+  "skipReasonLastNormalTabInWindow": {
+    "message": "ウィンドウ最後の通常タブ"
+  },
+  "skipReasonNotOldEnough": {
+    "message": "まだ新しい"
+  },
+  "skipReasonRunLimitExceeded": {
+    "message": "実行上限"
+  },
+  "untitledTab": {
+    "message": "無題のタブ"
+  },
+  "unknownHost": {
+    "message": "不明なホスト"
+  },
+  "ageHours": {
+    "message": "$1時間"
+  },
+  "ageDays": {
+    "message": "$1日"
+  },
+  "ageDaysAndHours": {
+    "message": "$1日$2時間"
+  },
+  "optionsEyebrow": {
+    "message": "オプション"
+  },
+  "optionsTitle": {
+    "message": "設定"
+  },
+  "optionsLoading": {
+    "message": "設定を読み込んでいます..."
+  },
+  "optionsLoadErrorFallback": {
+    "message": "設定を読み込めませんでした。"
+  },
+  "optionsSaveErrorFallback": {
+    "message": "設定を保存できませんでした。"
+  },
+  "optionsSectionStale": {
+    "message": "「古いタブ」の条件"
+  },
+  "optionsStaleThresholdLabel": {
+    "message": "最後に表示してからの時間"
+  },
+  "optionsStaleThresholdHelp": {
+    "message": "タブが Chrome のウィンドウで最後にアクティブになってから、この時間が経過するとアーカイブ候補になります。ページの編集・スクロール・フォーム入力は「表示した」とは見なされません。"
+  },
+  "optionsIncludeDiscardedLabel": {
+    "message": "メモリ解放されたタブも対象にする"
+  },
+  "optionsIncludeDiscardedHelp": {
+    "message": "Chrome はメモリ節約のためにバックグラウンドのタブをアンロードすることがあります。そうしたタブも対象にする場合はオンのままにしてください。"
+  },
+  "optionsExcludedDomainsLabel": {
+    "message": "除外ドメイン"
+  },
+  "optionsExcludedDomainsHelp": {
+    "message": "1 行に 1 ドメインを入力します。完全一致は example.com、サブドメインも含める場合は *.example.com と入力してください。"
+  },
+  "optionsSectionSchedule": {
+    "message": "クリーンアップの実行タイミング"
+  },
+  "optionsPreviewLabel": {
+    "message": "手動クリーンアップの前にプレビューを表示"
+  },
+  "optionsPreviewHelp": {
+    "message": "拡張機能アイコンを左クリックしたとき、すぐに実行せずプレビューのポップアップを表示します。"
+  },
+  "optionsScheduledLabel": {
+    "message": "定期クリーンアップを有効にする"
+  },
+  "optionsIntervalLabel": {
+    "message": "実行間隔"
+  },
+  "optionsIntervalHelp": {
+    "message": "定期クリーンアップが有効な場合のみ使用されます。"
+  },
+  "optionsSectionArchive": {
+    "message": "アーカイブの動作"
+  },
+  "optionsDeleteRestoredLabel": {
+    "message": "復元したレコードをアーカイブから削除"
+  },
+  "optionsDeleteRestoredHelp": {
+    "message": "タブの復元に成功したとき、復元済みとして残さずにそのレコードを削除します。"
+  },
+  "optionsRetentionLabel": {
+    "message": "アーカイブの保持期間"
+  },
+  "optionsRetentionHelp": {
+    "message": "空欄の場合、削除するまでレコードを保持します。設定すると、クリーンアップでタブを閉じる前に古いアーカイブグループが削除されます。"
+  },
+  "optionsMaxGroupsLabel": {
+    "message": "アーカイブグループの上限数"
+  },
+  "optionsMaxGroupsHelp": {
+    "message": "空欄の場合は上限なしです。設定すると、新しいアーカイブグループを保存する前に最も古いグループから削除されます。"
+  },
+  "optionsNoLimitPlaceholder": {
+    "message": "上限なし"
+  },
+  "optionsUnitHours": {
+    "message": "時間"
+  },
+  "optionsUnitDays": {
+    "message": "日"
+  },
+  "optionsSave": {
+    "message": "保存"
+  },
+  "optionsSaving": {
+    "message": "保存中..."
+  },
+  "optionsSaved": {
+    "message": "保存しました。"
+  },
+  "optionsThresholdValidation": {
+    "message": "「最後に表示してからの時間」は $1 から $2 までの整数で入力してください。"
+  },
+  "optionsIntervalValidation": {
+    "message": "実行間隔は $1 から $2 までの整数（時間）で入力してください。"
+  },
+  "optionsIntervalPositiveValidation": {
+    "message": "実行間隔は 0 より大きい値にしてください。"
+  },
+  "optionsRangeValidation": {
+    "message": "「$1」は $2 から $3 までの整数で入力してください。"
+  },
+  "archiveEyebrow": {
+    "message": "アーカイブ"
+  },
+  "archiveTitle": {
+    "message": "保存されたタブ"
+  },
+  "archiveSearchLabel": {
+    "message": "アーカイブを検索"
+  },
+  "archiveSearchPlaceholder": {
+    "message": "タイトル・URL・ホスト名"
+  },
+  "archiveLoading": {
+    "message": "アーカイブを読み込んでいます..."
+  },
+  "archiveLoadErrorFallback": {
+    "message": "アーカイブを読み込めませんでした。"
+  },
+  "archiveSearchErrorFallback": {
+    "message": "アーカイブを検索できませんでした。"
+  },
+  "archiveEmpty": {
+    "message": "アーカイブされたタブはまだありません。"
+  },
+  "archiveSearching": {
+    "message": "アーカイブを検索しています..."
+  },
+  "archiveNoMatches": {
+    "message": "一致するタブが見つかりませんでした。"
+  },
+  "archiveSourceManual": {
+    "message": "手動"
+  },
+  "archiveSourceScheduled": {
+    "message": "定期実行"
+  },
+  "archiveShowTabs": {
+    "message": "タブを表示"
+  },
+  "archiveHideTabs": {
+    "message": "タブを隠す"
+  },
+  "archiveLoadingTabs": {
+    "message": "読み込み中..."
+  },
+  "archiveRestoreGroup": {
+    "message": "グループを復元"
+  },
+  "archiveDeleteGroup": {
+    "message": "グループを削除"
+  },
+  "archiveRestore": {
+    "message": "復元"
+  },
+  "archiveDelete": {
+    "message": "削除"
+  },
+  "archiveRestoredAt": {
+    "message": "$1 に復元"
+  },
+  "archiveCloseSummary": {
+    "message": "$2 件中 $1 件のタブを閉じました（$3 件は失敗）。"
+  },
+  "archiveDeleteGroupConfirm": {
+    "message": "このアーカイブグループを削除しますか？この操作は元に戻せません。"
+  },
+  "archiveDeleteItemConfirm": {
+    "message": "このアーカイブ済みタブを削除しますか？この操作は元に戻せません。"
+  },
+  "archiveDeletedGroup": {
+    "message": "アーカイブグループを削除しました。"
+  },
+  "archiveDeletedItem": {
+    "message": "アーカイブ済みタブを削除しました。"
+  },
+  "archiveGroupLoadErrorFallback": {
+    "message": "アーカイブ済みタブを読み込めませんでした。"
+  },
+  "archiveRestoreItemErrorFallback": {
+    "message": "タブを復元できませんでした。"
+  },
+  "archiveRestoreGroupErrorFallback": {
+    "message": "グループを復元できませんでした。"
+  },
+  "archiveDeleteGroupErrorFallback": {
+    "message": "アーカイブグループを削除できませんでした。"
+  },
+  "archiveDeleteItemErrorFallback": {
+    "message": "アーカイブ済みタブを削除できませんでした。"
+  },
+  "archiveRestoredCount": {
+    "message": "$1 件のタブを復元しました。"
+  },
+  "archiveRestoredAndRemovedCount": {
+    "message": "$1 件のタブを復元し、アーカイブから削除しました。"
+  },
+  "archiveRestoreFailedSuffix": {
+    "message": "$1 件は失敗しました。"
+  },
+  "restoreConfirmQuestionOne": {
+    "message": "アーカイブ済みのタブ $1 件を復元しますか？"
+  },
+  "restoreConfirmQuestionMany": {
+    "message": "アーカイブ済みのタブ $1 件を復元しますか？"
+  },
+  "restoreConfirmOpensOne": {
+    "message": "現在の Chrome ウィンドウで開きます。"
+  },
+  "restoreConfirmOpensMany": {
+    "message": "現在の Chrome ウィンドウでまとめて開きます。"
+  },
+  "restoreConfirmSearchNoteOne": {
+    "message": "検索結果には一致した $1 件のタブが表示されていますが、「グループを復元」はアーカイブグループ全体を開きます。"
+  },
+  "restoreConfirmSearchNoteMany": {
+    "message": "検索結果には一致した $1 件のタブが表示されていますが、「グループを復元」はアーカイブグループ全体を開きます。"
+  }
+}

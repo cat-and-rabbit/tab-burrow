@@ -74,6 +74,10 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
   title from the Archive page.
 - Archive search can reveal matching tab records even though normal Archive
   browsing keeps group details collapsed by default.
+- User-facing extension text is localized through `chrome.i18n` with English
+  and Japanese message catalogs. English is the `default_locale` fallback.
+- Extension pages (popup, Options, Archive) follow the OS/browser appearance
+  via `prefers-color-scheme` and support both light and dark mode.
 
 ### Later
 
@@ -84,7 +88,7 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - Add batch or rate-limit controls beyond the MVP large-group confirmation gate.
 - Add a prefix or inverted index for archive search if archive counts grow large
   enough that loading every search document per query becomes too expensive.
-- Add localization/i18n for user-facing extension text.
+- Add more locales beyond English and Japanese.
 - Tab group-aware restore.
 
 ## Explicit non-goals for MVP
@@ -95,7 +99,6 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
 - Do not require broad host permissions.
 - Do not sync tab archives to an external server.
 - Do not run analytics or telemetry.
-- Do not require localization/i18n for the MVP.
 
 ## User stories
 
@@ -120,6 +123,11 @@ Acceptance criteria:
   paths.
 - If no stale candidates are found during direct action cleanup, no empty
   archive group is written and the Archive page still opens.
+- Updating the extension never silently re-enables the preview popup. Builds
+  before `settingsVersion` 2 defaulted `manualPreviewRequired` to true and
+  persisted that default into stored settings; settings loaded without a
+  `settingsVersion` stamp therefore resolve `manualPreviewRequired` to false.
+  Only a preview opt-in saved with `settingsVersion` 2 or later is honored.
 - Before closing, tabs are checked again and protected tabs are skipped if their state changed after the action click.
 
 ### Archive and close

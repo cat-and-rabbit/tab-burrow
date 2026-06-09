@@ -10,6 +10,7 @@ import {
   type CandidatePreviewItem,
   type SkipReasonSummary
 } from './preview';
+import { t } from '../shared/i18n';
 import type { Settings, StaleCandidate } from '../../types';
 
 const isLoading = ref(true);
@@ -54,7 +55,7 @@ onMounted(async () => {
     currentCandidates.value = scanResult.candidates;
   } catch (error) {
     scanError.value =
-      error instanceof Error ? error.message : 'Unable to scan tabs.';
+      error instanceof Error ? error.message : t('popupScanErrorFallback');
   } finally {
     isLoading.value = false;
   }
@@ -80,13 +81,13 @@ async function handleArchiveAndClose(): Promise<void> {
 
     archiveStatus.value =
       failedCount === 0
-        ? `Archived and closed ${closedCount} tabs.`
-        : `Archived ${attemptedCount} tabs; closed ${closedCount}, failed ${failedCount}.`;
+        ? t('popupArchiveSuccess', [closedCount])
+        : t('popupArchivePartial', [attemptedCount, closedCount, failedCount]);
   } catch (error) {
     archiveError.value =
       error instanceof Error
         ? error.message
-        : 'Archive failed before tabs could be closed.';
+        : t('popupArchiveErrorFallback');
   } finally {
     isArchivingAndClosing.value = false;
   }
@@ -101,7 +102,7 @@ async function handleOpenArchivePage(): Promise<void> {
     navigationError.value =
       error instanceof Error
         ? error.message
-        : 'Unable to open extension page.';
+        : t('popupOpenPageErrorFallback');
   }
 }
 </script>
@@ -110,26 +111,29 @@ async function handleOpenArchivePage(): Promise<void> {
   <main class="popup">
     <section class="panel" aria-labelledby="popup-title">
       <p class="eyebrow">Tab Burrow</p>
-      <h1 id="popup-title">Preview</h1>
-      <p v-if="isLoading">Scanning open tabs...</p>
+      <h1 id="popup-title">{{ t('popupTitle') }}</h1>
+      <p v-if="isLoading">{{ t('popupScanning') }}</p>
       <p v-else-if="scanError">{{ scanError }}</p>
       <p v-else>
-        {{ candidateCount }} stale candidates found with a {{ staleThresholdHours }}
-        hour threshold.
+        {{ t('popupCandidateSummary', [candidateCount, staleThresholdHours]) }}
       </p>
       <p v-if="!isLoading && !scanError" class="muted">
-        {{ normalizedTabCount }} of {{ totalTabCount }} tabs scanned;
-        {{ previewSkippedCount }} protected or unsupported.
+        {{
+          t('popupScanStats', [
+            normalizedTabCount,
+            totalTabCount,
+            previewSkippedCount
+          ])
+        }}
       </p>
       <p v-if="!isLoading && !scanError && skippedTabCount > 0" class="muted">
-        {{ skippedTabCount }} tabs were skipped because required Chrome metadata
-        was missing.
+        {{ t('popupMissingMetadata', [skippedTabCount]) }}
       </p>
 
       <section v-if="!isLoading && !scanError" class="preview-block">
-        <h2>Candidates</h2>
+        <h2>{{ t('popupCandidatesHeading') }}</h2>
         <p v-if="candidateItems.length === 0" class="empty">
-          No stale tabs matched this run.
+          {{ t('popupNoCandidates') }}
         </p>
         <ol v-else class="candidate-list">
           <li
@@ -152,7 +156,7 @@ async function handleOpenArchivePage(): Promise<void> {
         </ol>
 
         <details v-if="skippedReasons.length > 0" class="skip-details">
-          <summary>Skipped tabs</summary>
+          <summary>{{ t('popupSkippedTabsSummary') }}</summary>
           <ul class="skip-list">
             <li v-for="summary in skippedReasons" :key="summary.reason">
               <span>{{ summary.label }}</span>
@@ -167,10 +171,10 @@ async function handleOpenArchivePage(): Promise<void> {
           class="primary-button"
           type="button"
           :disabled="isArchivingAndClosing || candidateItems.length === 0"
-          title="Archives tabs first, then closes only the archived tabs."
+          :title="t('popupArchiveButtonTitle')"
           @click="handleArchiveAndClose"
         >
-          {{ isArchivingAndClosing ? 'Working...' : 'Archive and close' }}
+          {{ isArchivingAndClosing ? t('popupWorking') : t('popupArchiveAndClose') }}
         </button>
       </div>
       <p v-if="archiveStatus" class="success" role="status">
@@ -180,13 +184,13 @@ async function handleOpenArchivePage(): Promise<void> {
         {{ archiveError }}
       </p>
 
-      <nav class="actions" aria-label="Extension pages">
+      <nav class="actions" :aria-label="t('popupPagesNavLabel')">
         <button
           class="link-button"
           type="button"
           @click="handleOpenArchivePage"
         >
-          Archive
+          {{ t('popupOpenArchive') }}
         </button>
       </nav>
       <p v-if="navigationError" class="error" role="alert">

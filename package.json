@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "icons": "node scripts/generate-icons.mjs",
-    "build": "vue-tsc --noEmit && vite build",
+    "locales": "node scripts/generate-locales.mjs",
+    "build": "npm run locales && vue-tsc --noEmit && vite build",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run"
   },

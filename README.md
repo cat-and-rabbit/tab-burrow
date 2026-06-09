@@ -17,6 +17,10 @@ In Chrome, last viewed time comes from `tabs.Tab.lastAccessed`: the time a tab
 was last active in its window. It is not page edit, scroll, or form activity
 time.
 
+The UI is localized via `chrome.i18n` (English and Japanese, following the
+browser UI language) and follows the OS light/dark appearance via
+`prefers-color-scheme`.
+
 ## Documents
 
 - `AGENTS.md` — Codex working rules.

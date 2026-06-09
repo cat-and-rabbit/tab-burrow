@@ -71,6 +71,21 @@ Cases:
 - Merges `deleteRestoredArchiveRecords` and defaults it to false.
 - Merges archive retention or max-group limits when those settings are added.
 - Clears archive retention or max-group limits when Options saves blank values.
+- Resolves `manualPreviewRequired` to false for stored settings without a
+  `settingsVersion` stamp (legacy default migration).
+- Honors stored `manualPreviewRequired` when `settingsVersion` is 2 or later.
+- Stamps merged settings with the current `settingsVersion`.
+
+### Localization
+
+Cases:
+
+- `t()` falls back to the bundled English catalog when `chrome.i18n` is
+  unavailable.
+- Positional `$1..$9` substitution works and unmatched placeholders stay
+  literal.
+- English and Japanese catalogs define identical key sets.
+- Each key uses the same placeholder set in every locale.
 
 ### ID generation
 
@@ -278,6 +293,9 @@ Use a separate Chrome profile for manual testing.
 34. Search Archive by hostname or URL text and confirm matching groups are shown.
 35. Clear Archive search and confirm the normal collapsed group list returns.
 36. Restore and delete matching records from search results and confirm the results refresh correctly.
+37. Set the Chrome UI language to Japanese, reload the extension, and confirm popup, Options, and Archive text plus the action tooltip are Japanese; switch back to English and confirm English text returns.
+38. Toggle the OS appearance between light and dark and confirm all three extension pages switch palettes and stay readable.
+39. With settings saved by a pre-`settingsVersion` build (no `settingsVersion` in stored settings), reload the updated extension and confirm left-click runs cleanup immediately without the preview popup, while other saved settings such as the stale threshold are preserved.
 
 ## Regression tests
 

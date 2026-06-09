@@ -4,6 +4,7 @@
 
 ```ts
 export interface Settings {
+  settingsVersion: number;
   staleThresholdHours: number;
   manualPreviewRequired: boolean;
   scheduledCleanupEnabled: boolean;
@@ -37,10 +38,19 @@ is false, the service worker clears the action popup and left-click performs
 direct Archive and close. When it is true, the service worker sets the action
 popup to `popup.html` so the user sees the preview first.
 
+`settingsVersion` stamps stored settings with the schema version in effect
+when they were saved. Version 2 changed the `manualPreviewRequired` default
+from `true` to `false`. Stored settings without a `settingsVersion` predate
+that change, so `mergeSettingsWithDefaults` treats their
+`manualPreviewRequired` value as the old default rather than a user choice and
+resolves it to `false`. Settings saved with `settingsVersion >= 2` keep the
+stored value. Merged settings are always stamped with the current version.
+
 Recommended default:
 
 ```ts
 export const DEFAULT_SETTINGS: Settings = {
+  settingsVersion: SETTINGS_VERSION, // currently 2
   staleThresholdHours: 72,
   manualPreviewRequired: false,
   scheduledCleanupEnabled: false,

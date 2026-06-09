@@ -1,3 +1,4 @@
+import { t, type MessageKey } from '../shared/i18n';
 import type {
   CandidateScanResult,
   SkippedTab,
@@ -20,18 +21,18 @@ export interface SkipReasonSummary {
   count: number;
 }
 
-const SKIP_REASON_LABELS: Record<SkipReason, string> = {
-  'active-tab': 'Active',
-  'pinned-tab': 'Pinned',
-  'audible-tab': 'Audible',
-  'incognito-tab': 'Incognito',
-  'discarded-tab': 'Discarded',
-  'unsupported-scheme': 'Unsupported URL',
-  'excluded-domain': 'Excluded domain',
-  'missing-last-accessed': 'Missing last viewed time',
-  'last-normal-tab-in-window': 'Last normal tab in window',
-  'not-old-enough': 'Not old enough',
-  'run-limit-exceeded': 'Run limit'
+const SKIP_REASON_MESSAGE_KEYS: Record<SkipReason, MessageKey> = {
+  'active-tab': 'skipReasonActiveTab',
+  'pinned-tab': 'skipReasonPinnedTab',
+  'audible-tab': 'skipReasonAudibleTab',
+  'incognito-tab': 'skipReasonIncognitoTab',
+  'discarded-tab': 'skipReasonDiscardedTab',
+  'unsupported-scheme': 'skipReasonUnsupportedScheme',
+  'excluded-domain': 'skipReasonExcludedDomain',
+  'missing-last-accessed': 'skipReasonMissingLastAccessed',
+  'last-normal-tab-in-window': 'skipReasonLastNormalTabInWindow',
+  'not-old-enough': 'skipReasonNotOldEnough',
+  'run-limit-exceeded': 'skipReasonRunLimitExceeded'
 };
 
 export function buildCandidatePreviewItems(
@@ -39,7 +40,7 @@ export function buildCandidatePreviewItems(
 ): CandidatePreviewItem[] {
   return candidates.map((candidate) => ({
     id: candidate.tab.id,
-    title: candidate.tab.title?.trim() || candidate.tab.url || 'Untitled tab',
+    title: candidate.tab.title?.trim() || candidate.tab.url || t('untitledTab'),
     hostname: getHostname(candidate.tab.url),
     url: candidate.tab.url ?? '',
     age: formatAge(candidate.ageMs),
@@ -58,7 +59,7 @@ export function summarizeSkippedReasons(
 
   return [...counts.entries()].map(([reason, count]) => ({
     reason,
-    label: SKIP_REASON_LABELS[reason],
+    label: t(SKIP_REASON_MESSAGE_KEYS[reason]),
     count
   }));
 }
@@ -75,26 +76,28 @@ export function summarizeScanResult(result: CandidateScanResult): {
 
 function getHostname(url: string | undefined): string {
   if (url === undefined) {
-    return 'Unknown host';
+    return t('unknownHost');
   }
 
   try {
     return new URL(url).hostname;
   } catch {
-    return 'Unknown host';
+    return t('unknownHost');
   }
 }
 
 function formatAge(ageMs: number): string {
   const hours = Math.max(0, Math.floor(ageMs / (60 * 60 * 1000)));
   if (hours < 24) {
-    return `${hours}h`;
+    return t('ageHours', [hours]);
   }
 
   const days = Math.floor(hours / 24);
   const remainingHours = hours % 24;
 
-  return remainingHours === 0 ? `${days}d` : `${days}d ${remainingHours}h`;
+  return remainingHours === 0
+    ? t('ageDays', [days])
+    : t('ageDaysAndHours', [days, remainingHours]);
 }
 
 function formatDateTime(timestamp: number): string {

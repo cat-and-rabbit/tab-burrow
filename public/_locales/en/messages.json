@@ -1,0 +1,335 @@
+{
+  "extensionName": {
+    "message": "Tab Burrow"
+  },
+  "extensionDescription": {
+    "message": "Archive stale tabs into local extension storage before closing them."
+  },
+  "actionTitle": {
+    "message": "Archive stale tabs"
+  },
+  "popupTitle": {
+    "message": "Preview"
+  },
+  "popupScanning": {
+    "message": "Scanning open tabs..."
+  },
+  "popupScanErrorFallback": {
+    "message": "Unable to scan tabs."
+  },
+  "popupCandidateSummary": {
+    "message": "$1 stale candidates found with a $2 hour threshold."
+  },
+  "popupScanStats": {
+    "message": "$1 of $2 tabs scanned; $3 protected or unsupported."
+  },
+  "popupMissingMetadata": {
+    "message": "$1 tabs were skipped because required Chrome metadata was missing."
+  },
+  "popupCandidatesHeading": {
+    "message": "Candidates"
+  },
+  "popupNoCandidates": {
+    "message": "No stale tabs matched this run."
+  },
+  "popupSkippedTabsSummary": {
+    "message": "Skipped tabs"
+  },
+  "popupArchiveAndClose": {
+    "message": "Archive and close"
+  },
+  "popupWorking": {
+    "message": "Working..."
+  },
+  "popupArchiveButtonTitle": {
+    "message": "Archives tabs first, then closes only the archived tabs."
+  },
+  "popupArchiveSuccess": {
+    "message": "Archived and closed $1 tabs."
+  },
+  "popupArchivePartial": {
+    "message": "Archived $1 tabs; closed $2, failed $3."
+  },
+  "popupArchiveErrorFallback": {
+    "message": "Archive failed before tabs could be closed."
+  },
+  "popupPagesNavLabel": {
+    "message": "Extension pages"
+  },
+  "popupOpenArchive": {
+    "message": "Archive"
+  },
+  "popupOpenPageErrorFallback": {
+    "message": "Unable to open extension page."
+  },
+  "skipReasonActiveTab": {
+    "message": "Active"
+  },
+  "skipReasonPinnedTab": {
+    "message": "Pinned"
+  },
+  "skipReasonAudibleTab": {
+    "message": "Audible"
+  },
+  "skipReasonIncognitoTab": {
+    "message": "Incognito"
+  },
+  "skipReasonDiscardedTab": {
+    "message": "Discarded"
+  },
+  "skipReasonUnsupportedScheme": {
+    "message": "Unsupported URL"
+  },
+  "skipReasonExcludedDomain": {
+    "message": "Excluded domain"
+  },
+  "skipReasonMissingLastAccessed": {
+    "message": "Missing last viewed time"
+  },
+  "skipReasonLastNormalTabInWindow": {
+    "message": "Last normal tab in window"
+  },
+  "skipReasonNotOldEnough": {
+    "message": "Not old enough"
+  },
+  "skipReasonRunLimitExceeded": {
+    "message": "Run limit"
+  },
+  "untitledTab": {
+    "message": "Untitled tab"
+  },
+  "unknownHost": {
+    "message": "Unknown host"
+  },
+  "ageHours": {
+    "message": "$1h"
+  },
+  "ageDays": {
+    "message": "$1d"
+  },
+  "ageDaysAndHours": {
+    "message": "$1d $2h"
+  },
+  "optionsEyebrow": {
+    "message": "Options"
+  },
+  "optionsTitle": {
+    "message": "Settings"
+  },
+  "optionsLoading": {
+    "message": "Loading settings..."
+  },
+  "optionsLoadErrorFallback": {
+    "message": "Unable to load settings."
+  },
+  "optionsSaveErrorFallback": {
+    "message": "Unable to save settings."
+  },
+  "optionsSectionStale": {
+    "message": "What counts as old"
+  },
+  "optionsStaleThresholdLabel": {
+    "message": "Hours since last viewed"
+  },
+  "optionsStaleThresholdHelp": {
+    "message": "Tabs become archive candidates after this many hours since they were last active in a Chrome window. Chrome does not treat page edits, scrolling, or form activity as a new viewed time."
+  },
+  "optionsIncludeDiscardedLabel": {
+    "message": "Include memory-discarded tabs"
+  },
+  "optionsIncludeDiscardedHelp": {
+    "message": "Chrome may unload background tabs to save memory; keep this on if those tabs should still be eligible."
+  },
+  "optionsExcludedDomainsLabel": {
+    "message": "Excluded domains"
+  },
+  "optionsExcludedDomainsHelp": {
+    "message": "Enter one domain per line. Use example.com for an exact hostname or *.example.com for subdomains."
+  },
+  "optionsSectionSchedule": {
+    "message": "When cleanup runs"
+  },
+  "optionsPreviewLabel": {
+    "message": "Preview before manual cleanup"
+  },
+  "optionsPreviewHelp": {
+    "message": "Left-clicking the extension icon opens the preview popup before Archive and close."
+  },
+  "optionsScheduledLabel": {
+    "message": "Enable scheduled cleanup"
+  },
+  "optionsIntervalLabel": {
+    "message": "Execution interval"
+  },
+  "optionsIntervalHelp": {
+    "message": "Used only when scheduled cleanup is enabled."
+  },
+  "optionsSectionArchive": {
+    "message": "Archive behavior"
+  },
+  "optionsDeleteRestoredLabel": {
+    "message": "Remove restored records from Archive"
+  },
+  "optionsDeleteRestoredHelp": {
+    "message": "When a tab restores successfully, remove that saved record instead of keeping it marked as restored."
+  },
+  "optionsRetentionLabel": {
+    "message": "Archive retention"
+  },
+  "optionsRetentionHelp": {
+    "message": "Leave blank to keep records until you delete them. When set, older archive groups are pruned before a cleanup closes tabs."
+  },
+  "optionsMaxGroupsLabel": {
+    "message": "Maximum archive groups"
+  },
+  "optionsMaxGroupsHelp": {
+    "message": "Leave blank for no group count limit. When set, the oldest groups are pruned before a new archive group is saved."
+  },
+  "optionsNoLimitPlaceholder": {
+    "message": "No limit"
+  },
+  "optionsUnitHours": {
+    "message": "hours"
+  },
+  "optionsUnitDays": {
+    "message": "days"
+  },
+  "optionsSave": {
+    "message": "Save"
+  },
+  "optionsSaving": {
+    "message": "Saving..."
+  },
+  "optionsSaved": {
+    "message": "Saved."
+  },
+  "optionsThresholdValidation": {
+    "message": "Hours since last viewed must be a whole number from $1 to $2."
+  },
+  "optionsIntervalValidation": {
+    "message": "Execution interval must be a whole number from $1 to $2 hours."
+  },
+  "optionsIntervalPositiveValidation": {
+    "message": "Execution interval must be greater than 0."
+  },
+  "optionsRangeValidation": {
+    "message": "$1 must be a whole number from $2 to $3."
+  },
+  "archiveEyebrow": {
+    "message": "Archive"
+  },
+  "archiveTitle": {
+    "message": "Saved tabs"
+  },
+  "archiveSearchLabel": {
+    "message": "Search archive"
+  },
+  "archiveSearchPlaceholder": {
+    "message": "Title, URL, or hostname"
+  },
+  "archiveLoading": {
+    "message": "Loading archive..."
+  },
+  "archiveLoadErrorFallback": {
+    "message": "Unable to load archive."
+  },
+  "archiveSearchErrorFallback": {
+    "message": "Unable to search archive."
+  },
+  "archiveEmpty": {
+    "message": "No archived tabs yet."
+  },
+  "archiveSearching": {
+    "message": "Searching archive..."
+  },
+  "archiveNoMatches": {
+    "message": "No matching archived tabs."
+  },
+  "archiveSourceManual": {
+    "message": "manual"
+  },
+  "archiveSourceScheduled": {
+    "message": "scheduled"
+  },
+  "archiveShowTabs": {
+    "message": "Show tabs"
+  },
+  "archiveHideTabs": {
+    "message": "Hide tabs"
+  },
+  "archiveLoadingTabs": {
+    "message": "Loading..."
+  },
+  "archiveRestoreGroup": {
+    "message": "Restore group"
+  },
+  "archiveDeleteGroup": {
+    "message": "Delete group"
+  },
+  "archiveRestore": {
+    "message": "Restore"
+  },
+  "archiveDelete": {
+    "message": "Delete"
+  },
+  "archiveRestoredAt": {
+    "message": "Restored $1"
+  },
+  "archiveCloseSummary": {
+    "message": "Closed $1 of $2 attempted tabs; $3 failed."
+  },
+  "archiveDeleteGroupConfirm": {
+    "message": "Delete this archived group? This cannot be undone."
+  },
+  "archiveDeleteItemConfirm": {
+    "message": "Delete this archived tab? This cannot be undone."
+  },
+  "archiveDeletedGroup": {
+    "message": "Deleted archived group."
+  },
+  "archiveDeletedItem": {
+    "message": "Deleted archived tab."
+  },
+  "archiveGroupLoadErrorFallback": {
+    "message": "Unable to load archived tabs."
+  },
+  "archiveRestoreItemErrorFallback": {
+    "message": "Unable to restore tab."
+  },
+  "archiveRestoreGroupErrorFallback": {
+    "message": "Unable to restore group."
+  },
+  "archiveDeleteGroupErrorFallback": {
+    "message": "Unable to delete archived group."
+  },
+  "archiveDeleteItemErrorFallback": {
+    "message": "Unable to delete archived tab."
+  },
+  "archiveRestoredCount": {
+    "message": "Restored $1 tabs."
+  },
+  "archiveRestoredAndRemovedCount": {
+    "message": "Restored $1 tabs and removed them from archive."
+  },
+  "archiveRestoreFailedSuffix": {
+    "message": "$1 failed."
+  },
+  "restoreConfirmQuestionOne": {
+    "message": "Restore $1 archived tab?"
+  },
+  "restoreConfirmQuestionMany": {
+    "message": "Restore $1 archived tabs?"
+  },
+  "restoreConfirmOpensOne": {
+    "message": "This will open it in the current Chrome window."
+  },
+  "restoreConfirmOpensMany": {
+    "message": "This will open them in the current Chrome window."
+  },
+  "restoreConfirmSearchNoteOne": {
+    "message": "Search is showing $1 matching tab, but Restore group opens the full archived group."
+  },
+  "restoreConfirmSearchNoteMany": {
+    "message": "Search is showing $1 matching tabs, but Restore group opens the full archived group."
+  }
+}

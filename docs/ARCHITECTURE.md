@@ -44,11 +44,22 @@ The service worker should not contain UI-specific rendering code.
 
 ### Extension action
 
+Product intent: left-click is a one-gesture cleanup command. It must archive
+and close stale tabs immediately and open the Archive page. The preview popup
+exists only as an explicit user opt-in (`manualPreviewRequired`); nothing may
+reintroduce a popup as the default click behavior.
+
 Responsibilities:
 
 - Keep the manifest action free of a static `default_popup`.
 - Set the runtime action popup to `popup.html` when `manualPreviewRequired` is
   true, and clear it when `manualPreviewRequired` is false.
+- Guard the intent above across updates: the initial MVP both declared
+  `default_popup` and defaulted `manualPreviewRequired` to true, so settings
+  saved by those builds persist `manualPreviewRequired: true` as a stale
+  default, not a user choice. `mergeSettingsWithDefaults()` resolves stored
+  settings without a `settingsVersion` stamp to `manualPreviewRequired: false`
+  (see `docs/DATA_MODEL.md`), so updated installs keep one-click cleanup.
 - In the direct-click path, load current settings, query current tabs, run stale
   candidate selection, and run "Archive and close" when stale candidates exist.
 - Open the archive page through a Chrome API wrapper that reuses an existing
@@ -369,6 +380,30 @@ Archive-first behavior is mandatory.
 Archive records are user-owned local data. The archive UI should support
 deleting a whole group or a single item. Deleting the final item in a group
 removes the group. Deletion does not close or restore tabs.
+
+## Localization and appearance
+
+User-facing text resolves through `chrome.i18n` so Chrome picks the catalog
+matching the browser UI language:
+
+- `src/i18n/en.json` and `src/i18n/ja.json` are the single source of truth in
+  Chrome `messages.json` format. `npm run locales`
+  (`scripts/generate-locales.mjs`) copies them to
+  `public/_locales/<locale>/messages.json` and fails the build when locale key
+  sets drift apart. `npm run build` runs this step automatically.
+- The manifest uses `__MSG_*__` placeholders for name, description, and action
+  title, with `default_locale: "en"`.
+- UI code calls `t(key, substitutions)` from `src/ui/shared/i18n.ts`. The
+  helper delegates to `chrome.i18n.getMessage` and falls back to the bundled
+  English catalog when `chrome.i18n` is unavailable (unit tests) or a key is
+  missing. Positional placeholders use `$1`..`$9`.
+- Stored archive data (group titles recorded at archive time) is not
+  re-localized; only live UI text is.
+
+Extension pages support light and dark mode. `src/ui/shared/base.css` defines
+semantic color custom properties on `:root`, overrides them under
+`@media (prefers-color-scheme: dark)`, and sets `color-scheme: light dark` so
+native form controls follow the active theme.
 
 ## Browser compatibility note
 

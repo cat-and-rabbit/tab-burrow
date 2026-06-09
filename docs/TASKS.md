@@ -541,3 +541,46 @@ Acceptance criteria:
   localization path.
 - Tests or build checks cover missing message keys where practical.
 - `npm run typecheck` and `npm test` pass.
+
+## Task 28: Add dark mode support
+
+Prompt for Codex:
+
+```text
+Make the popup, Options, and Archive pages follow the OS/browser appearance.
+Refactor the shared stylesheet onto semantic CSS custom properties, add a dark
+palette under prefers-color-scheme: dark, and set color-scheme so native form
+controls match the active theme.
+```
+
+Acceptance criteria:
+
+- All colors in `src/ui/shared/base.css` come from CSS custom properties.
+- A `@media (prefers-color-scheme: dark)` block overrides the palette.
+- `color-scheme: light dark` is declared so native controls follow the theme.
+- All three extension pages remain readable in both light and dark mode.
+- `npm run typecheck` and `npm test` pass.
+
+## Task 29: Migrate legacy manual preview setting
+
+Prompt for Codex:
+
+```text
+Settings saved by builds where manualPreviewRequired defaulted to true keep
+forcing the action popup after updates, defeating the intended one-click
+cleanup. Add a settingsVersion stamp and migrate unversioned stored settings
+so manualPreviewRequired resolves to false unless the user opted in under the
+current default.
+```
+
+Acceptance criteria:
+
+- `Settings` carries `settingsVersion` (currently 2) and every merge/save
+  stamps the current version.
+- Stored settings without `settingsVersion` resolve `manualPreviewRequired`
+  to false; stored settings with `settingsVersion >= 2` keep their value.
+- All other stored settings survive the migration unchanged.
+- Unit tests cover legacy migration, versioned opt-in, and version stamping.
+- Requirements, architecture, and data model docs record the one-click intent
+  so a default popup is not reintroduced.
+- `npm run typecheck` and `npm test` pass.
