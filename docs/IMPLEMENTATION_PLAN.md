@@ -713,3 +713,42 @@ Done when:
 - Enabling "Preview before manual cleanup" in the new Options UI persists and
   is honored across reloads.
 - TypeScript typecheck, unit tests, and build pass.
+
+## Plan update: Popup preview rescans after cleanup
+
+Date: 2026-06-11
+
+Goal: Prevent the preview popup from writing duplicate archive groups when the
+user clicks "Archive and close" again after a finished run.
+
+Investigation:
+
+- The preview popup scanned tabs once on mount and kept that candidate list in
+  component state.
+- After a successful Archive and close the list was not rebuilt, so the button
+  stayed enabled with candidates that referred to already-closed tabs.
+- Because the cleanup flow saves the archive group before closing, a second
+  click stored a duplicate archive group whose close attempts all failed
+  against the safety re-check.
+- Similar products refresh instead of freezing: OneTab transitions to its
+  result page after sending tabs, and Tab Wrangler re-renders its popup list
+  from live tab state. The non-preview action flow in this extension already
+  follows that pattern by opening the Archive page after cleanup.
+
+Tasks:
+
+- Extract the popup's mount-time scan into a reusable `refreshScan()` routine.
+- Re-run the scan after every Archive and close attempt (success, partial
+  failure, and error) while keeping the run's status message visible.
+- Clear held candidates when a scan fails so the action button cannot submit
+  stale candidates.
+- Add popup source tests and record the behavior in requirements and the test
+  plan.
+
+Done when:
+
+- After a preview cleanup run, the popup shows a rescanned candidate list and
+  the previous run's candidates cannot be resubmitted.
+- A scan failure disables the Archive and close action instead of leaving the
+  stale list actionable.
+- TypeScript typecheck, unit tests, and build pass.

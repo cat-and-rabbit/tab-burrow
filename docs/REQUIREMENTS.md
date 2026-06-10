@@ -118,6 +118,14 @@ Acceptance criteria:
 - When `manualPreviewRequired` is true, the service worker sets the runtime
   action popup to `popup.html`, and left-click opens the preview before the user
   chooses Archive and close.
+- After a preview-initiated Archive and close attempt finishes (success,
+  partial failure, or error), the popup rescans open tabs and rebuilds the
+  candidate list from the current state while keeping the run's result message
+  visible. The finished run's candidate list is discarded, so repeating the
+  action cannot write a duplicate archive group for tabs that run already
+  archived.
+- If a popup rescan fails, the held candidates are cleared and the Archive and
+  close action is disabled instead of leaving a stale list actionable.
 - The direct action handler loads settings, scans tabs, runs candidate
   selection, and calls the same archive-before-close flow used by other cleanup
   paths.

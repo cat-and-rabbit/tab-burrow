@@ -584,3 +584,24 @@ Acceptance criteria:
 - Requirements, architecture, and data model docs record the one-click intent
   so a default popup is not reintroduced.
 - `npm run typecheck` and `npm test` pass.
+
+## Task 30: Refresh popup preview after cleanup
+
+Prompt for Codex:
+
+```text
+The preview popup keeps its mount-time candidate list after Archive and close
+finishes, so clicking the button again writes a duplicate archive group whose
+close attempts all fail. Extract the popup scan into a reusable refreshScan
+routine, re-run it after every Archive and close attempt while keeping the
+result message visible, and clear held candidates when a scan fails.
+```
+
+Acceptance criteria:
+
+- The popup rebuilds its candidate list after each Archive and close attempt.
+- A finished run's candidates cannot be submitted a second time.
+- A failed scan clears held candidates and disables the action button.
+- The run's status message stays visible after the refresh.
+- Requirements and the test plan document the refresh behavior.
+- `npm run typecheck` and `npm test` pass.

@@ -31,6 +31,13 @@ const currentSettings = ref<Settings | undefined>();
 const currentCandidates = ref<StaleCandidate[]>([]);
 
 onMounted(async () => {
+  await refreshScan();
+});
+
+async function refreshScan(): Promise<void> {
+  isLoading.value = true;
+  scanError.value = undefined;
+
   try {
     const [settings, tabsResult] = await Promise.all([
       loadSettings(),
@@ -54,12 +61,17 @@ onMounted(async () => {
     currentSettings.value = settings;
     currentCandidates.value = scanResult.candidates;
   } catch (error) {
+    candidateCount.value = 0;
+    candidateItems.value = [];
+    skippedReasons.value = [];
+    currentSettings.value = undefined;
+    currentCandidates.value = [];
     scanError.value =
       error instanceof Error ? error.message : t('popupScanErrorFallback');
   } finally {
     isLoading.value = false;
   }
-});
+}
 
 async function handleArchiveAndClose(): Promise<void> {
   if (currentSettings.value === undefined || currentCandidates.value.length === 0) {
@@ -91,6 +103,10 @@ async function handleArchiveAndClose(): Promise<void> {
   } finally {
     isArchivingAndClosing.value = false;
   }
+
+  // The held candidates refer to tabs this run archived (and usually closed);
+  // submitting them again would write a duplicate archive group.
+  await refreshScan();
 }
 
 async function handleOpenArchivePage(): Promise<void> {

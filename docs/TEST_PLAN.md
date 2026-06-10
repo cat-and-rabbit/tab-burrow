@@ -155,6 +155,10 @@ Cases:
 - `manualPreviewRequired: false` clears the runtime action popup so direct
   action cleanup handles left-click.
 - Settings changes update the runtime action popup without requiring a reload.
+- The preview popup rescans tabs after an Archive and close attempt and does
+  not reuse the finished run's candidate list.
+- A failed popup rescan clears held candidates so the action cannot resubmit
+  stale candidates.
 - If archive save succeeds, close is called with expected tab IDs.
 - If archive save fails, close is not called.
 - Before closing, tabs are revalidated and protected tabs are not removed.
@@ -296,6 +300,7 @@ Use a separate Chrome profile for manual testing.
 37. Set the Chrome UI language to Japanese, reload the extension, and confirm popup, Options, and Archive text plus the action tooltip are Japanese; switch back to English and confirm English text returns.
 38. Toggle the OS appearance between light and dark and confirm all three extension pages switch palettes and stay readable.
 39. With settings saved by a pre-`settingsVersion` build (no `settingsVersion` in stored settings), reload the updated extension and confirm left-click runs cleanup immediately without the preview popup, while other saved settings such as the stale threshold are preserved.
+40. With preview enabled, run "Archive and close" from the popup and keep the popup open: confirm the result message stays visible, the candidate list refreshes (normally to zero candidates) and the button disables, and the Archive page contains only one new group for that run.
 
 ## Regression tests
 
