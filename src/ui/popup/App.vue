@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue';
 import { loadSettings } from '../../chrome/storageApi';
 import { getAllTabs } from '../../chrome/tabsApi';
 import { runManualArchiveAndClose } from '../../chrome/manualCleanup';
-import { openExtensionPage } from '../../chrome/extensionPages';
+import { openExtensionPage, openOptionsPage } from '../../chrome/extensionPages';
 import { findStaleTabCandidates } from '../../core/staleTabs';
 import {
   summarizeScanResult,
@@ -121,6 +121,17 @@ async function handleOpenArchivePage(): Promise<void> {
         : t('popupOpenPageErrorFallback');
   }
 }
+
+async function handleOpenOptions(): Promise<void> {
+  navigationError.value = undefined;
+
+  try {
+    await openOptionsPage();
+  } catch (error) {
+    navigationError.value =
+      error instanceof Error ? error.message : t('openOptionsErrorFallback');
+  }
+}
 </script>
 
 <template>
@@ -207,6 +218,13 @@ async function handleOpenArchivePage(): Promise<void> {
           @click="handleOpenArchivePage"
         >
           {{ t('popupOpenArchive') }}
+        </button>
+        <button
+          class="link-button"
+          type="button"
+          @click="handleOpenOptions"
+        >
+          {{ t('openOptions') }}
         </button>
       </nav>
       <p v-if="navigationError" class="error" role="alert">

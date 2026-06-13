@@ -32,6 +32,16 @@ const EXTENSION_PAGE_PATHS: Record<ExtensionPageName, string> = {
   archive: 'archive.html'
 };
 
+export interface ExtensionRuntimeOptionsApi {
+  openOptionsPage(): Promise<void> | void;
+}
+
+export async function openOptionsPage(
+  runtimeApi: ExtensionRuntimeOptionsApi = chrome.runtime
+): Promise<void> {
+  await runtimeApi.openOptionsPage();
+}
+
 export async function openExtensionPage(
   pageName: ExtensionPageName,
   options: OpenExtensionPageOptions = {}

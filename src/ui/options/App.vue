@@ -30,6 +30,7 @@ const manualPreviewRequired = ref(false);
 const scheduledCleanupEnabled = ref(false);
 const scheduleIntervalHours = ref('24');
 const includeDiscardedTabs = ref(true);
+const excludeAudibleTabs = ref(true);
 const deleteRestoredArchiveRecords = ref(false);
 const archiveRetentionDays = ref('');
 const maxArchiveGroups = ref('');
@@ -130,6 +131,7 @@ async function handleSubmit(): Promise<void> {
       scheduledCleanupEnabled: scheduledCleanupEnabled.value,
       schedulePeriodMinutes,
       includeDiscardedTabs: includeDiscardedTabs.value,
+      excludeAudible: excludeAudibleTabs.value,
       deleteRestoredArchiveRecords: deleteRestoredArchiveRecords.value,
       archiveRetentionDays: retentionDays,
       maxArchiveGroups: archiveGroupLimit,
@@ -156,6 +158,7 @@ function setFormValues(nextSettings: Settings): void {
     schedulePeriodMinutesToHours(nextSettings.schedulePeriodMinutes)
   );
   includeDiscardedTabs.value = nextSettings.includeDiscardedTabs;
+  excludeAudibleTabs.value = nextSettings.excludeAudible;
   deleteRestoredArchiveRecords.value =
     nextSettings.deleteRestoredArchiveRecords;
   archiveRetentionDays.value =
@@ -247,6 +250,16 @@ function dismissToast(): void {
               <span>{{ t('optionsIncludeDiscardedLabel') }}</span>
               <span class="help-text">
                 {{ t('optionsIncludeDiscardedHelp') }}
+              </span>
+            </span>
+          </label>
+
+          <label class="check-field">
+            <input v-model="excludeAudibleTabs" type="checkbox" />
+            <span class="check-copy">
+              <span>{{ t('optionsExcludeAudibleLabel') }}</span>
+              <span class="help-text">
+                {{ t('optionsExcludeAudibleHelp') }}
               </span>
             </span>
           </label>

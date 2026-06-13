@@ -162,6 +162,34 @@ export async function saveArchiveGroup(
   );
 }
 
+// Load every archive group body. Used only for explicit user-triggered export,
+// never for the Archive page initial render, which stays summary-first.
+export async function exportAllArchiveGroups(
+  storageArea = getLocalStorageArea()
+): Promise<ArchiveGroup[]> {
+  return loadArchiveGroups(storageArea);
+}
+
+// Save imported archive groups under a single lock. Groups are written oldest
+// first so the newest imported group ends up at the front of the index. No
+// retention/max pruning is applied: an import is an explicit restore of data.
+export async function importArchiveGroups(
+  groups: readonly ArchiveGroup[],
+  storageArea = getLocalStorageArea()
+): Promise<number> {
+  if (groups.length === 0) {
+    return 0;
+  }
+
+  return withArchiveStorageLock(async () => {
+    for (const group of [...groups].reverse()) {
+      await saveArchiveGroupUnlocked(group, storageArea, {});
+    }
+
+    return groups.length;
+  });
+}
+
 export async function replaceArchiveGroup(
   archiveGroup: ArchiveGroup,
   storageArea = getLocalStorageArea()

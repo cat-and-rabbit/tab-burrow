@@ -3,19 +3,35 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import {
   deleteArchiveGroupRecord,
   deleteArchiveItemsFromGroup,
+  exportAllArchiveGroups,
+  importArchiveGroups,
   loadArchiveGroup,
   loadArchiveGroupSummaries,
+  loadLastRunSummary,
   loadSettings,
   searchArchiveGroups
 } from '../../chrome/storageApi';
-import { restoreArchiveGroup, restoreArchiveItem } from '../../chrome/restore';
+import {
+  restoreArchiveGroup,
+  restoreArchiveItem,
+  type RestoreTarget
+} from '../../chrome/restore';
+import { openOptionsPage } from '../../chrome/extensionPages';
+import {
+  ArchiveImportError,
+  buildArchiveExport,
+  parseArchiveExport,
+  withFreshGroupIds
+} from '../../core/archiveTransfer';
 import type {
   ArchiveGroup,
   ArchiveGroupIndexEntry,
   ArchiveGroupSearchResult,
   ArchiveItem,
+  LastRunSummary,
   Settings
 } from '../../types';
+import { STORAGE_KEYS } from '../../types';
 import { confirmGroupRestore } from './restoreConfirmation';
 import { t } from '../shared/i18n';
 
@@ -32,18 +48,46 @@ const searchQuery = ref('');
 const errorMessage = ref<string | undefined>();
 const searchErrorMessage = ref<string | undefined>();
 const statusMessage = ref<string | undefined>();
+const lastRunSummary = ref<LastRunSummary | undefined>();
+const isExporting = ref(false);
+const isImporting = ref(false);
+const importInput = ref<HTMLInputElement | null>(null);
+const toastMessage = ref<string | undefined>();
+const toastId = ref(0);
 const isSearchMode = computed(() => getNormalizedSearchQuery() !== '');
+const lastRunLine = computed(() => {
+  const summary = lastRunSummary.value;
+
+  if (summary === undefined) {
+    return undefined;
+  }
+
+  return `${t('archiveLastRunLabel')}: ${formatDateTime(summary.ranAt)} · ${formatGroupSource(
+    summary.source
+  )} · ${buildLastRunStatusText(summary)}`;
+});
+const RECENT_RUN_WINDOW_MS = 20000;
 let searchDebounceId: number | undefined;
 let searchRequestId = 0;
+let toastTimer: number | undefined;
+let lastShownRunId: string | undefined;
+let runSummaryListener:
+  | ((changes: Record<string, chrome.storage.StorageChange>, areaName: string) => void)
+  | undefined;
 
 onMounted(async () => {
+  registerRunSummaryListener();
+
   try {
-    const [loadedArchiveGroupSummaries, loadedSettings] = await Promise.all([
-      loadArchiveGroupSummaries(),
-      loadSettings()
-    ]);
+    const [loadedArchiveGroupSummaries, loadedSettings, loadedLastRunSummary] =
+      await Promise.all([
+        loadArchiveGroupSummaries(),
+        loadSettings(),
+        loadLastRunSummary()
+      ]);
     archiveGroupSummaries.value = loadedArchiveGroupSummaries;
     settings.value = loadedSettings;
+    applyLastRunSummary(loadedLastRunSummary, { showRecentToast: true });
   } catch (error) {
     errorMessage.value =
       error instanceof Error ? error.message : t('archiveLoadErrorFallback');
@@ -51,6 +95,162 @@ onMounted(async () => {
     isLoading.value = false;
   }
 });
+
+function registerRunSummaryListener(): void {
+  if (typeof chrome === 'undefined' || chrome.storage?.onChanged === undefined) {
+    return;
+  }
+
+  runSummaryListener = (changes, areaName) => {
+    if (
+      areaName !== 'local' ||
+      changes[STORAGE_KEYS.lastRunSummary] === undefined
+    ) {
+      return;
+    }
+
+    // A change to this key means a cleanup run just finished; reload the
+    // validated summary and surface it as a fresh toast.
+    void loadLastRunSummary().then((summary) => applyLastRunSummary(summary));
+  };
+
+  chrome.storage.onChanged.addListener(runSummaryListener);
+}
+
+function applyLastRunSummary(
+  summary: LastRunSummary | undefined,
+  options: { showRecentToast?: boolean } = {}
+): void {
+  if (summary === undefined) {
+    return;
+  }
+
+  lastRunSummary.value = summary;
+
+  if (summary.id === lastShownRunId) {
+    return;
+  }
+
+  const isRecent = Date.now() - summary.ranAt < RECENT_RUN_WINDOW_MS;
+  if (options.showRecentToast === true ? isRecent : true) {
+    lastShownRunId = summary.id;
+    showToast(buildLastRunStatusText(summary));
+  }
+}
+
+function buildLastRunStatusText(summary: LastRunSummary): string {
+  if (summary.status === 'completed') {
+    return t('archiveLastRunCompleted', [
+      summary.archivedTabCount,
+      summary.closedTabCount
+    ]);
+  }
+
+  if (summary.status === 'no-candidates') {
+    return t('archiveLastRunNoCandidates');
+  }
+
+  return t('archiveLastRunFailed');
+}
+
+async function handleOpenOptions(): Promise<void> {
+  errorMessage.value = undefined;
+
+  try {
+    await openOptionsPage();
+  } catch (error) {
+    errorMessage.value =
+      error instanceof Error ? error.message : t('openOptionsErrorFallback');
+  }
+}
+
+async function handleExport(): Promise<void> {
+  statusMessage.value = undefined;
+  errorMessage.value = undefined;
+  isExporting.value = true;
+
+  try {
+    const groups = await exportAllArchiveGroups();
+    const payload = buildArchiveExport(groups, Date.now());
+    downloadJson(JSON.stringify(payload, null, 2), 'tab-burrow-archive.json');
+    showToast(t('archiveExported', [groups.length]));
+  } catch (error) {
+    errorMessage.value =
+      error instanceof Error ? error.message : t('archiveExportErrorFallback');
+  } finally {
+    isExporting.value = false;
+  }
+}
+
+function handleImportClick(): void {
+  importInput.value?.click();
+}
+
+async function handleImportFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  // Reset so selecting the same file again still fires change.
+  input.value = '';
+
+  if (file === undefined) {
+    return;
+  }
+
+  statusMessage.value = undefined;
+  errorMessage.value = undefined;
+  isImporting.value = true;
+
+  try {
+    const groups = parseArchiveExport(JSON.parse(await file.text()));
+
+    if (groups.length === 0) {
+      showToast(t('archiveImportEmpty'));
+      return;
+    }
+
+    const count = await importArchiveGroups(withFreshGroupIds(groups));
+    await refreshArchiveData();
+    showToast(t('archiveImported', [count]));
+  } catch (error) {
+    errorMessage.value =
+      error instanceof ArchiveImportError || error instanceof SyntaxError
+        ? t('archiveImportInvalid')
+        : error instanceof Error
+          ? error.message
+          : t('archiveImportErrorFallback');
+  } finally {
+    isImporting.value = false;
+  }
+}
+
+function downloadJson(content: string, filename: string): void {
+  const blob = new Blob([content], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+function showToast(message: string): void {
+  clearToastTimer();
+  toastId.value += 1;
+  toastMessage.value = message;
+  toastTimer = window.setTimeout(() => {
+    toastMessage.value = undefined;
+    toastTimer = undefined;
+  }, 2400);
+}
+
+function clearToastTimer(): void {
+  if (toastTimer !== undefined) {
+    window.clearTimeout(toastTimer);
+    toastTimer = undefined;
+  }
+}
 
 watch(searchQuery, () => {
   if (searchDebounceId !== undefined) {
@@ -65,6 +265,16 @@ watch(searchQuery, () => {
 onUnmounted(() => {
   if (searchDebounceId !== undefined) {
     window.clearTimeout(searchDebounceId);
+  }
+
+  clearToastTimer();
+
+  if (
+    runSummaryListener !== undefined &&
+    typeof chrome !== 'undefined' &&
+    chrome.storage?.onChanged !== undefined
+  ) {
+    chrome.storage.onChanged.removeListener(runSummaryListener);
   }
 });
 
@@ -183,7 +393,8 @@ async function handleRestoreItem(groupId: string, itemId: string): Promise<void>
 async function handleRestoreGroup(
   groupId: string,
   itemCount: number,
-  matchingItemCount?: number
+  matchingItemCount?: number,
+  target: RestoreTarget = 'current-window'
 ): Promise<void> {
   statusMessage.value = undefined;
   errorMessage.value = undefined;
@@ -192,7 +403,8 @@ async function handleRestoreGroup(
     !confirmGroupRestore(
       {
         itemCount,
-        matchingItemCount
+        matchingItemCount,
+        target
       },
       (message) => window.confirm(message)
     )
@@ -206,7 +418,8 @@ async function handleRestoreGroup(
     const shouldDeleteRestoredRecords =
       settings.value?.deleteRestoredArchiveRecords ?? false;
     const result = await restoreArchiveGroup(groupId, {
-      deleteRestoredArchiveRecords: shouldDeleteRestoredRecords
+      deleteRestoredArchiveRecords: shouldDeleteRestoredRecords,
+      restoreTarget: target
     });
     await refreshArchiveData();
     statusMessage.value = buildRestoreStatus(
@@ -358,6 +571,35 @@ function formatGroupSource(source: 'manual' | 'scheduled'): string {
     <section class="panel" aria-labelledby="archive-title">
       <p class="eyebrow">{{ t('archiveEyebrow') }}</p>
       <h1 id="archive-title">{{ t('archiveTitle') }}</h1>
+      <div class="actions archive-toolbar">
+        <button class="secondary-button" type="button" @click="handleOpenOptions">
+          {{ t('openOptions') }}
+        </button>
+        <button
+          class="secondary-button"
+          type="button"
+          :disabled="isExporting"
+          @click="handleExport"
+        >
+          {{ t('archiveExport') }}
+        </button>
+        <button
+          class="secondary-button"
+          type="button"
+          :disabled="isImporting"
+          @click="handleImportClick"
+        >
+          {{ t('archiveImport') }}
+        </button>
+        <input
+          ref="importInput"
+          type="file"
+          accept="application/json,.json"
+          hidden
+          @change="handleImportFile"
+        />
+      </div>
+      <p v-if="lastRunLine" class="muted">{{ lastRunLine }}</p>
       <label class="field archive-search-field">
         <span class="field-label">{{ t('archiveSearchLabel') }}</span>
         <input
@@ -449,6 +691,21 @@ function formatGroupSource(source: 'manual' | 'scheduled'): string {
               "
             >
               {{ t('archiveRestoreGroup') }}
+            </button>
+            <button
+              class="secondary-button"
+              type="button"
+              :disabled="isRestoring"
+              @click="
+                handleRestoreGroup(
+                  searchResult.group.id,
+                  searchResult.group.items.length,
+                  searchResult.matchingItemIds.length,
+                  'new-window'
+                )
+              "
+            >
+              {{ t('archiveRestoreGroupNewWindow') }}
             </button>
             <button
               class="secondary-button"
@@ -559,6 +816,21 @@ function formatGroupSource(source: 'manual' | 'scheduled'): string {
               class="secondary-button"
               type="button"
               :disabled="isRestoring"
+              @click="
+                handleRestoreGroup(
+                  group.id,
+                  group.itemCount,
+                  undefined,
+                  'new-window'
+                )
+              "
+            >
+              {{ t('archiveRestoreGroupNewWindow') }}
+            </button>
+            <button
+              class="secondary-button"
+              type="button"
+              :disabled="isRestoring"
               @click="handleDeleteGroup(group.id)"
             >
               {{ t('archiveDeleteGroup') }}
@@ -619,5 +891,12 @@ function formatGroupSource(source: 'manual' | 'scheduled'): string {
         </li>
       </ol>
     </section>
+    <div class="toast-viewport" aria-live="polite" aria-atomic="true">
+      <Transition name="toast-slide">
+        <p v-if="toastMessage" :key="toastId" class="toast" role="status">
+          {{ toastMessage }}
+        </p>
+      </Transition>
+    </div>
   </main>
 </template>

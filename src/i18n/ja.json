@@ -1,7 +1,7 @@
 {
   "extensionName": { "message": "Tab Burrow" },
   "extensionDescription": {
-    "message": "一定時間見ていないタブをローカルのアーカイブに保存してから閉じる拡張機能です。"
+    "message": "一定時間見ていないタブをワンクリックでアーカイブして整理。ローカル保存でいつでも復元でき、定期自動クリーンアップにも対応。"
   },
   "actionTitle": { "message": "古いタブをアーカイブ" },
 
@@ -200,5 +200,62 @@
   },
   "restoreConfirmSearchNoteMany": {
     "message": "検索結果には一致した $1 件のタブが表示されていますが、「グループを復元」はアーカイブグループ全体を開きます。"
+  },
+  "restoreConfirmOpensNewWindowOne": {
+    "message": "新しい Chrome ウィンドウで開きます。"
+  },
+  "restoreConfirmOpensNewWindowMany": {
+    "message": "新しい Chrome ウィンドウでまとめて開きます。"
+  },
+  "optionsExcludeAudibleLabel": {
+    "message": "音声を再生中のタブを対象から除外"
+  },
+  "optionsExcludeAudibleHelp": {
+    "message": "オンにすると、音声を再生しているタブはアーカイブされません。"
+  },
+  "openOptions": {
+    "message": "設定"
+  },
+  "openOptionsErrorFallback": {
+    "message": "設定ページを開けませんでした。"
+  },
+  "archiveExport": {
+    "message": "エクスポート"
+  },
+  "archiveImport": {
+    "message": "インポート"
+  },
+  "archiveExported": {
+    "message": "$1 件のアーカイブグループをエクスポートしました。"
+  },
+  "archiveExportErrorFallback": {
+    "message": "アーカイブをエクスポートできませんでした。"
+  },
+  "archiveImported": {
+    "message": "$1 件のアーカイブグループをインポートしました。"
+  },
+  "archiveImportEmpty": {
+    "message": "このファイルにアーカイブグループが見つかりませんでした。"
+  },
+  "archiveImportInvalid": {
+    "message": "このファイルは有効な Tab Burrow のアーカイブではありません。"
+  },
+  "archiveImportErrorFallback": {
+    "message": "アーカイブファイルをインポートできませんでした。"
+  },
+  "archiveRestoreGroupNewWindow": {
+    "message": "新規ウィンドウで復元"
+  },
+  "archiveLastRunLabel": {
+    "message": "前回のクリーンアップ"
+  },
+  "archiveLastRunCompleted": {
+    "message": "$1 件をアーカイブ・$2 件を閉じました"
+  },
+  "archiveLastRunNoCandidates": {
+    "message": "古いタブはありませんでした"
+  },
+  "archiveLastRunFailed": {
+    "message": "クリーンアップに失敗しました"
   }
 }

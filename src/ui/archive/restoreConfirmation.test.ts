@@ -60,4 +60,14 @@ describe('group restore confirmation', () => {
       'Search is showing 3 matching tabs, but Restore group opens the full archived group.'
     );
   });
+
+  it('says tabs open in a new window for a new-window restore', () => {
+    const message = buildGroupRestoreConfirmationMessage({
+      itemCount: LARGE_GROUP_RESTORE_CONFIRMATION_THRESHOLD,
+      target: 'new-window'
+    });
+
+    expect(message).toContain('new Chrome window');
+    expect(message).not.toContain('current Chrome window');
+  });
 });

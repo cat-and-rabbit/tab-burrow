@@ -78,7 +78,11 @@ export function setupScheduledCleanupListeners(): void {
       return;
     }
 
-    void runScheduledCleanup();
+    // runScheduledCleanup records failures in its own run summary, but attach a
+    // catch so an unexpected rejection never surfaces as an unhandled rejection.
+    void runScheduledCleanup().catch((error) => {
+      console.error('Tab Burrow scheduled cleanup failed', error);
+    });
   });
 }
 

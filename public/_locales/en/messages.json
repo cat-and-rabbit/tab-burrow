@@ -3,7 +3,7 @@
     "message": "Tab Burrow"
   },
   "extensionDescription": {
-    "message": "Archive stale tabs into local extension storage before closing them."
+    "message": "One click archives the tabs you haven't viewed in hours — saved locally to restore anytime. Optional auto-cleanup."
   },
   "actionTitle": {
     "message": "Archive stale tabs"
@@ -331,5 +331,62 @@
   },
   "restoreConfirmSearchNoteMany": {
     "message": "Search is showing $1 matching tabs, but Restore group opens the full archived group."
+  },
+  "restoreConfirmOpensNewWindowOne": {
+    "message": "This will open it in a new Chrome window."
+  },
+  "restoreConfirmOpensNewWindowMany": {
+    "message": "This will open them in a new Chrome window."
+  },
+  "optionsExcludeAudibleLabel": {
+    "message": "Skip tabs that are playing audio"
+  },
+  "optionsExcludeAudibleHelp": {
+    "message": "Keep this on to protect tabs that are currently playing sound from being archived."
+  },
+  "openOptions": {
+    "message": "Settings"
+  },
+  "openOptionsErrorFallback": {
+    "message": "Unable to open the settings page."
+  },
+  "archiveExport": {
+    "message": "Export"
+  },
+  "archiveImport": {
+    "message": "Import"
+  },
+  "archiveExported": {
+    "message": "Exported $1 archive groups."
+  },
+  "archiveExportErrorFallback": {
+    "message": "Unable to export the archive."
+  },
+  "archiveImported": {
+    "message": "Imported $1 archive groups."
+  },
+  "archiveImportEmpty": {
+    "message": "No archive groups were found in this file."
+  },
+  "archiveImportInvalid": {
+    "message": "This file is not a valid Tab Burrow archive export."
+  },
+  "archiveImportErrorFallback": {
+    "message": "Unable to import the archive file."
+  },
+  "archiveRestoreGroupNewWindow": {
+    "message": "Restore in new window"
+  },
+  "archiveLastRunLabel": {
+    "message": "Last cleanup"
+  },
+  "archiveLastRunCompleted": {
+    "message": "$1 archived, $2 closed"
+  },
+  "archiveLastRunNoCandidates": {
+    "message": "No stale tabs found"
+  },
+  "archiveLastRunFailed": {
+    "message": "Cleanup failed"
   }
 }

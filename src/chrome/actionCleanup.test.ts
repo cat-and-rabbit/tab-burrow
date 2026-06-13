@@ -11,6 +11,7 @@ import {
   DEFAULT_SETTINGS,
   STORAGE_KEYS,
   type ArchiveGroup,
+  type LastRunSummary,
   type Settings
 } from '../types';
 import type { NormalizedChromeTabsResult } from './tabsApi';
@@ -72,6 +73,41 @@ describe('runActionArchiveAndClose', () => {
       failedCloseCount: 0
     });
     expect(result.archivePage.action).toBe('created-new-tab');
+  });
+
+  it('persists a manual run summary so the Archive page can confirm the run', async () => {
+    const savedSummaries: LastRunSummary[] = [];
+
+    await runActionArchiveAndClose({
+      now: NOW,
+      loadSettings: async () => testSettings(),
+      getTabs: async () => tabsResult(),
+      runArchiveAndClose: async (input) => ({
+        archiveGroup: archiveGroup(input.candidates.length),
+        closeResult: {
+          attemptedTabIds: input.candidates.map((candidate) => candidate.tab.id),
+          closedTabIds: input.candidates.map((candidate) => candidate.tab.id),
+          failed: []
+        },
+        closeResultSaved: true
+      }),
+      openArchivePage: async () => ({
+        action: 'created-new-tab' as const,
+        url: 'chrome-extension://extension-id/archive.html'
+      }),
+      saveRunSummary: async (summary) => {
+        savedSummaries.push(summary);
+      }
+    });
+
+    expect(savedSummaries).toHaveLength(1);
+    expect(savedSummaries[0]).toMatchObject({
+      source: 'manual',
+      status: 'completed',
+      candidateCount: 1,
+      archivedTabCount: 1,
+      closedTabCount: 1
+    });
   });
 
   it('opens the archive page without writing an empty archive group when no tabs are stale', async () => {

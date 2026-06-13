@@ -1,10 +1,12 @@
 import { t } from '../shared/i18n';
+import type { RestoreTarget } from '../../chrome/restore';
 
 export const LARGE_GROUP_RESTORE_CONFIRMATION_THRESHOLD = 10;
 
 export interface GroupRestoreConfirmationDetails {
   itemCount: number;
   matchingItemCount?: number;
+  target?: RestoreTarget;
 }
 
 type ConfirmFn = (message: string) => boolean;
@@ -27,13 +29,12 @@ export function shouldConfirmGroupRestore(itemCount: number): boolean {
 export function buildGroupRestoreConfirmationMessage(
   details: GroupRestoreConfirmationDetails
 ): string {
+  const opensInNewWindow = details.target === 'new-window';
   const lines = [
     details.itemCount === 1
       ? t('restoreConfirmQuestionOne', [details.itemCount])
       : t('restoreConfirmQuestionMany', [details.itemCount]),
-    details.itemCount === 1
-      ? t('restoreConfirmOpensOne')
-      : t('restoreConfirmOpensMany')
+    buildOpensLine(details.itemCount, opensInNewWindow)
   ];
 
   if (
@@ -48,4 +49,16 @@ export function buildGroupRestoreConfirmationMessage(
   }
 
   return lines.join('\n\n');
+}
+
+function buildOpensLine(itemCount: number, opensInNewWindow: boolean): string {
+  if (opensInNewWindow) {
+    return itemCount === 1
+      ? t('restoreConfirmOpensNewWindowOne')
+      : t('restoreConfirmOpensNewWindowMany');
+  }
+
+  return itemCount === 1
+    ? t('restoreConfirmOpensOne')
+    : t('restoreConfirmOpensMany');
 }

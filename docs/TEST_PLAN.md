@@ -24,7 +24,37 @@ Cases:
 - Skips missing `lastAccessed`.
 - Skips not-old-enough tab.
 - Applies `maxTabsPerRun`.
+- Counts a pinned tab in the keep-last-tab pool when `excludePinned` is off so
+  the guard does not wrongly protect every tab in the window.
 - Preserves deterministic ordering.
+
+### Toolbar badge
+
+Test `src/chrome/badge.ts`.
+
+Cases:
+
+- `formatStaleTabBadgeText` is empty for zero/negative/NaN, shows the count up to
+  999, and caps higher counts as `999+`.
+- `computeStaleTabCount` counts stale candidates, excludes protected tabs, and
+  includes tabs deferred only by the per-run cap.
+- `refreshStaleTabBadge` writes the stale count and a badge background color, and
+  clears the badge when nothing is stale.
+
+### Archive export/import
+
+Test `src/core/archiveTransfer.ts`.
+
+Cases:
+
+- `buildArchiveExport` wraps groups with the app marker, schema version, and a
+  deep clone of the groups.
+- `parseArchiveExport` round-trips built exports and returns an empty array for a
+  valid-but-empty export.
+- `parseArchiveExport` throws for non-objects, wrong app marker, unsupported
+  schema version, a non-array groups field, and malformed groups.
+- `withFreshGroupIds` assigns new group ids, preserves items and item ids, and
+  does not mutate the input.
 
 ### Domain rules
 
@@ -149,6 +179,8 @@ Cases:
 - Left-click action cleanup archives and closes stale candidates before opening Archive.
 - Left-click action cleanup opens Archive without writing an empty archive group when no candidates are found.
 - Left-click action cleanup still opens Archive when cleanup fails before closing.
+- Left-click action cleanup persists a `manual`-source last-run summary so the
+  Archive page can confirm the run.
 - The manifest action does not declare `default_popup`.
 - `manualPreviewRequired: true` configures the runtime action popup as
   `popup.html`.
@@ -183,6 +215,10 @@ Cases:
 
 - Restores one item and marks it with `restoredAt` by default.
 - Restores a group and marks successful items with `restoredAt` by default.
+- Restores a group into a new window via a single `chrome.windows.create` call
+  and marks the items restored.
+- Marks every item failed when the new window cannot be created, leaving the
+  archive record unchanged.
 - Requires confirmation before restoring a large group, currently 10 or more
   tabs, and cancels before opening tabs when the user declines.
 - Large restore confirmation text includes the full group count and, in search
@@ -256,6 +292,7 @@ Cases:
 - Runs when enabled.
 - Uses maxTabsPerRun.
 - Uses same candidate selection as manual cleanup.
+- Records a failed run summary without throwing when settings cannot be loaded.
 
 ## Manual test checklist
 
@@ -301,6 +338,13 @@ Use a separate Chrome profile for manual testing.
 38. Toggle the OS appearance between light and dark and confirm all three extension pages switch palettes and stay readable.
 39. With settings saved by a pre-`settingsVersion` build (no `settingsVersion` in stored settings), reload the updated extension and confirm left-click runs cleanup immediately without the preview popup, while other saved settings such as the stale threshold are preserved.
 40. With preview enabled, run "Archive and close" from the popup and keep the popup open: confirm the result message stays visible, the candidate list refreshes (normally to zero candidates) and the button disables, and the Archive page contains only one new group for that run.
+41. With several stale tabs present, confirm the toolbar action shows a badge count, and that the badge drops after a cleanup run closes those tabs.
+42. After a one-click (preview off) cleanup, confirm the Archive page shows a "Last cleanup" line and a toast confirming how many tabs were archived and closed.
+43. From the popup and from the Archive page, click "Settings" and confirm `options.html` opens.
+44. In Options, toggle "Skip tabs that are playing audio" off, then confirm an old audible tab becomes an archive candidate.
+45. On the Archive page, click Export and confirm a JSON file downloads; then Import that file and confirm the groups reappear (with new ids) and no network request is made.
+46. Restore a group with "Restore in new window" and confirm the group's tabs open in a new Chrome window with the large-group confirmation naming a new window.
+47. Tab through the popup, Options, and Archive controls with the keyboard and confirm a visible focus outline appears on each control.
 
 ## Regression tests
 

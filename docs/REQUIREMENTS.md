@@ -78,13 +78,27 @@ For Chrome, this should primarily use `tabs.Tab.lastAccessed` when available. Th
   and Japanese message catalogs. English is the `default_locale` fallback.
 - Extension pages (popup, Options, Archive) follow the OS/browser appearance
   via `prefers-color-scheme` and support both light and dark mode.
+- The toolbar action icon shows a badge with the number of stale,
+  archive-eligible tabs so the time-based backlog is visible without opening any
+  page. The badge needs no extra permission.
+- After a manual or scheduled cleanup run, the Archive page shows the most recent
+  run result (counts of tabs archived and closed), both as a persistent line and
+  as a transient toast when a run just finished. The manual action path stores a
+  `manual`-source last-run summary so this works on the default one-click flow.
+- The popup and the Archive page expose a "Settings" link that opens the Options
+  page through `chrome.runtime.openOptionsPage`.
+- Users can export the whole archive to a JSON file and import an archive JSON
+  file back. Imported groups receive fresh ids and import applies no retention
+  pruning. Export/import use only local archive data and trigger no network.
+- Users can restore an archive group into a new browser window in addition to
+  the current window; the large-group confirmation states which window opens.
+- Users can choose in Options whether tabs that are playing audio are excluded
+  from archiving (`excludeAudible`).
 
 ### Later
 
 - Auto-clean mode with conservative limits.
-- Import/export archive JSON.
 - Open all tabs from an archive group.
-- Restore group into a new window.
 - Add batch or rate-limit controls beyond the MVP large-group confirmation gate.
 - Add a prefix or inverted index for archive search if archive counts grow large
   enough that loading every search document per query becomes too expensive.

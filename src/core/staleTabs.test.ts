@@ -185,6 +185,24 @@ describe('findStaleTabCandidates', () => {
     ]);
   });
 
+  it('counts a pinned tab in the keep-last pool when excludePinned is off', () => {
+    // With excludePinned off, a pinned stale tab is a real candidate, so it must
+    // also count toward the window pool. Otherwise both tabs would be wrongly
+    // protected as the last normal tab and nothing would be archived.
+    const result = scan(
+      [
+        makeTab({ id: 1, windowId: 1, pinned: true }),
+        makeTab({ id: 2, windowId: 1 })
+      ],
+      { excludePinned: false, keepLastNormalTabInWindow: true }
+    );
+
+    expect(result.candidates.map(({ tab }) => tab.id)).toEqual([1]);
+    expect(result.skipped.map(({ tab, reason }) => [tab.id, reason])).toEqual([
+      [2, 'last-normal-tab-in-window']
+    ]);
+  });
+
   it('counts protected normal tabs as remaining tabs in a window', () => {
     const result = scan([
       makeTab({ id: 1, windowId: 1 }),

@@ -38,6 +38,9 @@ Responsibilities:
 - Listen for extension action clicks.
 - Run action cleanup and open the Archive page after the run.
 - Run scheduled cleanup when alarms fire.
+- Keep the toolbar action badge showing the current stale, archive-eligible tab
+  count (`src/chrome/badge.ts`), refreshed on a periodic alarm, on
+  startup/install, on settings changes, and on tab removal.
 - Provide message handlers for UI pages.
 
 The service worker should not contain UI-specific rendering code.
@@ -74,6 +77,7 @@ Responsibilities:
 - Toggle scheduled cleanup.
 - Set schedule interval in user-visible hours.
 - Edit excluded domains.
+- Choose whether tabs playing audio are excluded (`excludeAudible`).
 - Choose whether restored records are removed from Archive after successful restore.
 - Configure optional archive retention days and maximum archive group count.
 - Configure safety options.
@@ -96,13 +100,17 @@ Responsibilities:
 - Search archived tab records without making the empty-query initial page load
   read every group body.
 - Restore a single tab.
-- Restore all tabs in a group.
+- Restore all tabs in a group, into the current window or a new window.
 - Confirm large whole-group restores before opening tabs; the confirmation
-  includes the full tab count and warns search users that Restore group opens
-  the whole archived group.
+  includes the full tab count, names the target window (current or new), and
+  warns search users that Restore group opens the whole archived group.
 - Keep the archive list visible after restore actions while showing an inline status message.
 - Remove successfully restored records from Archive when the user setting is enabled.
 - Delete archive records.
+- Show the most recent cleanup run (counts archived/closed) as a status line and
+  a fresh-run toast, read from `lastRunSummary`.
+- Export the whole archive to JSON and import an archive JSON file back.
+- Link to the Options page via `chrome.runtime.openOptionsPage`.
 
 ## Extension page navigation
 
@@ -110,8 +118,10 @@ Bundled extension page navigation should avoid creating duplicate tabs. When
 opening `archive.html`, the action flow or UI should call a Chrome API wrapper
 rather than using a plain `target="_blank"` link.
 
-The Options page is not opened from the action click. It is declared as
-`options_page` in the manifest so Chrome provides the standard Options entry.
+The Options page is not opened from the action click itself. It is declared as
+`options_page` in the manifest so Chrome provides the standard Options entry, and
+the popup and Archive page additionally offer a "Settings" link that calls
+`chrome.runtime.openOptionsPage()` for discoverability.
 
 The wrapper should:
 
@@ -370,9 +380,10 @@ Archive-first behavior is mandatory.
 - If restore fails for a tab, show the failed URL and keep the record.
 - After a restore succeeds or partly fails, refresh archive records in place and keep the Archive page on the list view.
 - Large group restore confirmation is handled in the Archive UI before
-  `restoreArchiveGroup()` calls `chrome.tabs.create({ url })` for each item.
-  Restored tabs open in the current Chrome window for the MVP; restoring into a
-  new window or adding deeper rate limiting remains future UX work.
+  `restoreArchiveGroup()` opens any tabs. Restoring into the current window
+  issues one `chrome.tabs.create({ url })` per item; restoring into a new window
+  issues a single `chrome.windows.create({ url: [...] })` for the whole group.
+  Deeper rate limiting remains future UX work.
 - By default, successful restores mark records with `restoredAt`. When `deleteRestoredArchiveRecords` is enabled, delete only the successfully restored records. Keep failed restore records in Archive.
 
 ## Archive deletion

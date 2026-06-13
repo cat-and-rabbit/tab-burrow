@@ -310,6 +310,31 @@ export interface LastRunSummary {
 }
 ```
 
+Both the manual extension-action path and scheduled cleanup write this record
+(`source` is `manual` or `scheduled`). The Archive page reads it on load and on
+`chrome.storage.onChanged` to show the most recent run as a status line and a
+fresh-run toast. The record holds counts only — no tab URLs or titles.
+
+## Archive export and import
+
+Export serializes every archive group into a single JSON document the user
+downloads; import validates such a document and saves its groups back with fresh
+group ids (so re-importing never collides with existing records). Both are
+local-only file operations.
+
+```ts
+export interface ArchiveExport {
+  app: 'tab-burrow';
+  schemaVersion: 1;
+  exportedAt: number;
+  groups: ArchiveGroup[];
+}
+```
+
+The `app` marker and `schemaVersion` let import reject unrelated or unsupported
+files. Import applies no retention/max-group pruning; it is an explicit restore
+of user data.
+
 ## Storage strategy
 
 For the MVP, use `chrome.storage.local`.

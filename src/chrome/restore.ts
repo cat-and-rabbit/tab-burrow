@@ -10,6 +10,15 @@ export interface TabsCreateApi {
   create(createProperties: { url: string }): Promise<unknown>;
 }
 
+export interface WindowsCreateApi {
+  create(createProperties: {
+    url: string[];
+    focused?: boolean;
+  }): Promise<unknown>;
+}
+
+export type RestoreTarget = 'current-window' | 'new-window';
+
 export interface RestoreAttemptFailure {
   itemId: string;
   url: string;
@@ -26,6 +35,8 @@ export interface RestoreArchiveOptions {
   restoredAt?: number;
   storageArea?: ExtensionStorageArea;
   tabsApi?: TabsCreateApi;
+  windowsApi?: WindowsCreateApi;
+  restoreTarget?: RestoreTarget;
   deleteRestoredArchiveRecords?: boolean;
 }
 
@@ -57,26 +68,48 @@ export async function restoreArchiveItems(
 ): Promise<RestoreResult> {
   const group = await findArchiveGroup(groupId, options.storageArea);
   const itemIdSet = new Set(itemIds);
-  const tabsApi = options.tabsApi ?? getTabsCreateApi();
+  const restoreTarget = options.restoreTarget ?? 'current-window';
   const restoredAt = options.restoredAt ?? Date.now();
+  const itemsToRestore = group.items.filter((item) => itemIdSet.has(item.id));
   const restoredItemIds: string[] = [];
   const failed: RestoreAttemptFailure[] = [];
 
-  for (const item of group.items) {
-    if (!itemIdSet.has(item.id)) {
-      continue;
-    }
+  if (restoreTarget === 'new-window' && itemsToRestore.length > 0) {
+    // Open the whole group in one new window so restored context stays separate
+    // from the user's current work.
+    const windowsApi = options.windowsApi ?? getWindowsCreateApi();
 
     try {
-      await restoreItem(item, tabsApi);
-      restoredItemIds.push(item.id);
-    } catch (error) {
-      failed.push({
-        itemId: item.id,
-        url: item.url,
-        message:
-          error instanceof Error ? error.message : 'Unable to restore tab.'
+      await windowsApi.create({
+        url: itemsToRestore.map((item) => item.url),
+        focused: true
       });
+      restoredItemIds.push(...itemsToRestore.map((item) => item.id));
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Unable to restore tabs in a new window.';
+
+      for (const item of itemsToRestore) {
+        failed.push({ itemId: item.id, url: item.url, message });
+      }
+    }
+  } else {
+    const tabsApi = options.tabsApi ?? getTabsCreateApi();
+
+    for (const item of itemsToRestore) {
+      try {
+        await restoreItem(item, tabsApi);
+        restoredItemIds.push(item.id);
+      } catch (error) {
+        failed.push({
+          itemId: item.id,
+          url: item.url,
+          message:
+            error instanceof Error ? error.message : 'Unable to restore tab.'
+        });
+      }
     }
   }
 
@@ -169,5 +202,11 @@ async function restoreItem(
 function getTabsCreateApi(): TabsCreateApi {
   return {
     create: (createProperties) => chrome.tabs.create(createProperties)
+  };
+}
+
+function getWindowsCreateApi(): WindowsCreateApi {
+  return {
+    create: (createProperties) => chrome.windows.create(createProperties)
   };
 }

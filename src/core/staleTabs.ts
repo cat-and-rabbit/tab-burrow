@@ -17,7 +17,7 @@ export function findStaleTabCandidates(
 ): CandidateScanResult {
   const candidates: StaleCandidate[] = [];
   const skipped: CandidateScanResult['skipped'] = [];
-  const remainingNormalTabsByWindow = countNormalTabsByWindow(tabs);
+  const remainingNormalTabsByWindow = countNormalTabsByWindow(tabs, settings);
   const thresholdMs = settings.staleThresholdHours * MS_PER_HOUR;
 
   for (const tab of tabs) {
@@ -154,11 +154,22 @@ function isFiniteTimestamp(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-function countNormalTabsByWindow(tabs: NormalizedTab[]): Map<number, number> {
+// Count the tabs that the keep-last-tab guard should treat as the window's
+// closeable pool. A tab is excluded from the pool only when the active settings
+// would also protect it from archiving, so the guard stays accurate when, e.g.,
+// excludePinned is turned off and pinned tabs become real candidates.
+function countNormalTabsByWindow(
+  tabs: NormalizedTab[],
+  settings: Settings
+): Map<number, number> {
   const counts = new Map<number, number>();
 
   for (const tab of tabs) {
-    if (tab.pinned || tab.incognito) {
+    if (settings.excludePinned && tab.pinned) {
+      continue;
+    }
+
+    if (settings.excludeIncognito && tab.incognito) {
       continue;
     }
 

@@ -24,13 +24,16 @@ export async function runScheduledCleanup(
   options: ScheduledCleanupOptions = {}
 ): Promise<ScheduledCleanupResult> {
   const ranAt = options.now ?? Date.now();
-  const settings = await loadSettings(options.storageArea);
-
-  if (!settings.scheduledCleanupEnabled) {
-    return { status: 'disabled' };
-  }
 
   try {
+    // loadSettings runs inside the try so a storage failure here is recorded as
+    // a failed run instead of escaping as an unhandled rejection in the alarm.
+    const settings = await loadSettings(options.storageArea);
+
+    if (!settings.scheduledCleanupEnabled) {
+      return { status: 'disabled' };
+    }
+
     const tabsResult = await (options.getTabs ?? getAllTabs)();
     const scanResult = findStaleTabCandidates(
       tabsResult.tabs,
@@ -94,7 +97,14 @@ export async function runScheduledCleanup(
       message
     });
 
-    await saveLastRunSummary(summary, options.storageArea);
+    // Persisting the failure summary is best-effort: if storage itself is the
+    // failure, swallow the secondary error so it does not escape the alarm.
+    try {
+      await saveLastRunSummary(summary, options.storageArea);
+    } catch {
+      // Ignore: the run already failed and the summary is non-critical.
+    }
+
     return { status: 'failed', summary, error: message };
   }
 }

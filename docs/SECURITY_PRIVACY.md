@@ -39,6 +39,19 @@ MVP must not store:
 - Do not add telemetry.
 - Do not fetch remote configuration.
 
+## Data export and import
+
+Archive export writes the locally stored archive groups to a JSON file the user
+downloads; archive import reads a JSON file the user selects. Both are local
+file operations with no network access. The export file contains the same
+archive metadata already stored locally (tab URL, title, favicon URL,
+timestamps, and original tab/window/index metadata). Once exported, the file is
+under the user's control; the extension does not upload it anywhere.
+
+The toolbar stale-tab badge and the Archive page last-run summary display counts
+derived from existing local data only and introduce no new data collection and
+no new permissions (the action badge does not require a permission).
+
 ## Permission policy
 
 Use the minimum permissions needed.

@@ -1,3 +1,4 @@
+import { createId } from '../core/id';
 import { mergeSettingsWithDefaults } from '../core/settings';
 import { findStaleTabCandidates } from '../core/staleTabs';
 import type {
@@ -7,9 +8,9 @@ import type {
 import { runManualArchiveAndClose } from './manualCleanup';
 import type { OpenExtensionPageResult } from './extensionPages';
 import { openExtensionPage } from './extensionPages';
-import { loadSettings } from './storageApi';
+import { loadSettings, saveLastRunSummary } from './storageApi';
 import { getAllTabs, type NormalizedChromeTabsResult } from './tabsApi';
-import { STORAGE_KEYS, type Settings } from '../types';
+import { STORAGE_KEYS, type LastRunSummary, type Settings } from '../types';
 
 export interface ActionCleanupSummary {
   status: 'completed' | 'no-candidates' | 'failed';
@@ -35,6 +36,7 @@ export interface ActionArchiveAndCloseOptions {
     input: ManualArchiveAndCloseInput
   ) => Promise<ManualArchiveAndCloseResult>;
   openArchivePage?: () => Promise<OpenExtensionPageResult>;
+  saveRunSummary?: (summary: LastRunSummary) => Promise<unknown>;
 }
 
 export interface ExtensionActionApi {
@@ -88,12 +90,41 @@ export async function runActionArchiveAndClose(
   const openArchive =
     options.openArchivePage ?? (() => openExtensionPage('archive'));
   const cleanup = await runCleanupFromAction(options, ranAt);
+  await persistActionRunSummary(cleanup, ranAt, options);
   const archivePage = await openArchive();
 
   return {
     cleanup,
     archivePage
   };
+}
+
+// Persist the manual run result so the Archive page can confirm what happened.
+// Best-effort: a summary write failure must never block opening the Archive page.
+async function persistActionRunSummary(
+  cleanup: ActionCleanupSummary,
+  ranAt: number,
+  options: ActionArchiveAndCloseOptions
+): Promise<void> {
+  const summary: LastRunSummary = {
+    id: createId('manual-run'),
+    source: 'manual',
+    ranAt,
+    status: cleanup.status,
+    scannedTabCount: cleanup.scannedTabCount,
+    candidateCount: cleanup.candidateCount,
+    skippedCount: cleanup.skippedCount,
+    archivedTabCount: cleanup.archivedTabCount,
+    closedTabCount: cleanup.closedTabCount,
+    failedCloseCount: cleanup.failedCloseCount,
+    message: cleanup.error
+  };
+
+  try {
+    await (options.saveRunSummary ?? saveLastRunSummary)(summary);
+  } catch {
+    // Ignore: the cleanup itself already succeeded or failed independently.
+  }
 }
 
 export function setupExtensionActionClick(

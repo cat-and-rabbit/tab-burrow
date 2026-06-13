@@ -752,3 +752,69 @@ Done when:
 - A scan failure disables the Archive and close action instead of leaving the
   stale list actionable.
 - TypeScript typecheck, unit tests, and build pass.
+
+## Plan update: Pre-publication review follow-ups
+
+Date: 2026-06-13
+
+Goal: Act on the pre-publication review by making the time-based value visible,
+adding archive data portability, and tightening robustness/polish — without
+adding permissions or changing the one-click default behavior. The store
+listing copy and submission package are tracked separately in
+`docs/STORE_LISTING.md`.
+
+Investigation:
+
+- The stale-tab count was only ever shown inside the preview popup, which the
+  default user never sees, so the core "time-stale tabs accumulating" signal was
+  invisible.
+- The manual action computed a rich run summary and discarded it; the Archive
+  page opened with no confirmation of what was archived. `LastRunSummary` was
+  written only by scheduled cleanup and never read by any surface.
+- No in-extension UI linked to Options, so scheduled cleanup (the automation
+  differentiator) was hard to discover.
+- There was no way to export or import the archive (data lock-in vs OneTab), and
+  group restore always opened tabs in the current window.
+- `runScheduledCleanup` loaded settings outside its try/catch and the alarm
+  handler had no `.catch()`, so a storage failure became an unhandled rejection.
+  `countNormalTabsByWindow` hard-coded the pinned/incognito exclusion regardless
+  of settings. `excludeAudible` had no Options control and there was no visible
+  keyboard focus style.
+
+Tasks:
+
+- Add a toolbar badge (`src/chrome/badge.ts`) showing the count of stale,
+  archive-eligible tabs. Refresh it on a periodic alarm, on startup/install, on
+  settings changes, and on tab removal. No new permission (action badge is free).
+- Persist a `manual`-source `LastRunSummary` from the action cleanup path and
+  surface the last run on the Archive page as a persistent line plus a toast on
+  a fresh run (reads `loadLastRunSummary` and `chrome.storage.onChanged`).
+- Add a "Settings" link from the popup and the Archive page via
+  `chrome.runtime.openOptionsPage` (`openOptionsPage` in `extensionPages.ts`).
+- Add archive Export/Import as JSON (`src/core/archiveTransfer.ts` pure
+  build/parse/validate plus `exportAllArchiveGroups` / `importArchiveGroups` in
+  the storage adapter). Imported groups receive fresh group ids; import applies
+  no retention pruning.
+- Add "Restore in new window" for archive groups via `chrome.windows.create`
+  with the group's URLs; the large-group confirmation wording adapts to the
+  target window.
+- Expose `excludeAudible` in the Options stale-candidate section.
+- Move `loadSettings` inside `runScheduledCleanup`'s try/catch, wrap the
+  failure-summary write, and add a `.catch()` to the scheduled alarm handler.
+- Make `countNormalTabsByWindow` honor `excludePinned` / `excludeIncognito` so
+  the keep-last-tab guard stays accurate when those exclusions are off.
+- Add a `:focus-visible` outline in `base.css`.
+- Rewrite the manifest `extensionDescription` (EN/JA) to lead with one-click,
+  time-based archiving and optional scheduled cleanup.
+- Update requirements, data model, security/privacy notes, test plan, and tests.
+
+Done when:
+
+- The default user sees a stale-tab count on the toolbar and a run confirmation
+  on the Archive page without enabling the preview popup.
+- Options is reachable from the popup and Archive page.
+- Archive can be exported to and imported from JSON, and a group can be restored
+  into a new window.
+- Scheduled cleanup storage failures are recorded, not thrown.
+- The one-click default, local-only storage, and permission set are unchanged.
+- TypeScript typecheck, unit tests (152), and build pass.

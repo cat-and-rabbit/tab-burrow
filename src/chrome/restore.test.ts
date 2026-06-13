@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   restoreArchiveGroup,
   restoreArchiveItem,
-  type TabsCreateApi
+  type TabsCreateApi,
+  type WindowsCreateApi
 } from './restore';
 import type { ExtensionStorageArea } from './storageApi';
 import { STORAGE_KEYS, type ArchiveGroup } from '../types';
@@ -161,6 +162,74 @@ describe('restoreArchiveGroup', () => {
     expect(savedGroups(storage)[0]?.items[0]).not.toHaveProperty('restoredAt');
   });
 });
+
+describe('restoreArchiveGroup into a new window', () => {
+  it('opens the whole group in one new window and marks items restored', async () => {
+    const storage = new FakeStorage([archiveGroup('group-1', ['item-1', 'item-2'])]);
+    const windowsApi = new FakeWindowsCreateApi();
+    const tabsApi = new FakeTabsCreateApi();
+    const result = await restoreArchiveGroup('group-1', {
+      restoredAt: RESTORED_AT,
+      storageArea: storage,
+      windowsApi,
+      tabsApi,
+      restoreTarget: 'new-window'
+    });
+
+    expect(windowsApi.createdWindows).toEqual([
+      {
+        url: ['https://example.com/item-1', 'https://example.com/item-2'],
+        focused: true
+      }
+    ]);
+    // Per-tab creation is not used for the new-window path.
+    expect(tabsApi.createdTabs).toEqual([]);
+    expect(result.restoredItemIds).toEqual(['item-1', 'item-2']);
+    expect(savedGroups(storage)[0]?.items).toMatchObject([
+      { id: 'item-1', restoredAt: RESTORED_AT },
+      { id: 'item-2', restoredAt: RESTORED_AT }
+    ]);
+  });
+
+  it('marks every item failed when the new window cannot be created', async () => {
+    const group = archiveGroup('group-1', ['item-1', 'item-2']);
+    const storage = new FakeStorage([group]);
+    const windowsApi = new FakeWindowsCreateApi(new Error('No window'));
+    const result = await restoreArchiveGroup('group-1', {
+      restoredAt: RESTORED_AT,
+      storageArea: storage,
+      windowsApi,
+      restoreTarget: 'new-window'
+    });
+
+    expect(result.restoredItemIds).toEqual([]);
+    expect(result.failed.map((failure) => failure.itemId)).toEqual([
+      'item-1',
+      'item-2'
+    ]);
+    expect(result.failed[0]?.message).toBe('No window');
+    expect(savedGroups(storage)).toEqual([group]);
+  });
+});
+
+class FakeWindowsCreateApi implements WindowsCreateApi {
+  createdWindows: Array<{ url: string[]; focused?: boolean }> = [];
+
+  constructor(private readonly failure?: Error) {}
+
+  async create(createProperties: {
+    url: string[];
+    focused?: boolean;
+  }): Promise<unknown> {
+    this.createdWindows.push(createProperties);
+
+    if (this.failure !== undefined) {
+      throw this.failure;
+    }
+
+    return { id: this.createdWindows.length };
+  }
+}
 
 class FakeTabsCreateApi implements TabsCreateApi {
   createdTabs: Array<{ url: string }> = [];

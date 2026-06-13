@@ -128,6 +128,26 @@ describe('runScheduledCleanup', () => {
       closedTabCount: 0
     });
   });
+
+  it('records a failed run without throwing when settings cannot be loaded', async () => {
+    const storage: ExtensionStorageArea = {
+      get: async () => {
+        throw new Error('Storage unavailable');
+      },
+      set: async () => {
+        throw new Error('Storage unavailable');
+      }
+    };
+
+    const result = await runScheduledCleanup({ now: NOW, storageArea: storage });
+
+    expect(result.status).toBe('failed');
+    expect(result.error).toBe('Storage unavailable');
+    expect(result.summary).toMatchObject({
+      source: 'scheduled',
+      status: 'failed'
+    });
+  });
 });
 
 class FakeStorage implements ExtensionStorageArea {
